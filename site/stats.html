@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fff9e9">
+  <meta name="robots" content="noindex">
+  <title>Meme stats · Be Cooler</title>
+  <link rel="stylesheet" href="/stats.css">
+  <script src="/game.js" defer></script>
+  <script src="/stats.js" defer></script>
+</head>
+<body>
+  <header>
+    <a href="/" class="back">← Be Cooler</a>
+    <span id="status" role="status"></span>
+    <button id="refresh" type="button">Refresh</button>
+  </header>
+  <main>
+    <h1>Meme stats</h1>
+    <noscript>Turn on JavaScript to load the scoreboard.</noscript>
+    <section id="selection" hidden>
+      <div class="heading"><h2>This link</h2><a href="/stats">See all links</a></div>
+      <div id="single" class="box"></div>
+    </section>
+    <section id="totals" hidden>
+      <h2 class="small">All players · All time</h2>
+      <dl id="score" class="box"></dl>
+      <p id="funnel"></p>
+      <details>
+        <summary>How the counts work</summary>
+        <p>One browser with a saved player ID counts as one player. The share rate is the fraction of players who submitted a public X post that matched their meme’s tag or link. Drafts count opened composers. Players can also report posting without sharing proof. A verified post may also have a self-report.</p>
+        <p>A visit counts once per other browser per link. A remix counts when that visitor changes the meme. These numbers measure activity back in the game. X impressions, likes and reposts aren’t included.</p>
+      </details>
+    </section>
+    <section id="learning" hidden>
+      <h2>What gets picked?</h2>
+      <p>Verified posts carry the most weight. Self-reports, visits and remixes also count. A 1× weight leaves the odds unchanged. A higher weight gives that option more chances when it fits the sliders.</p>
+      <div class="boards">
+        <div class="box"><table>
+          <caption>Artwork</caption>
+          <thead><tr><th scope="col">Scene</th><th scope="col">Shown</th><th scope="col">Posts</th><th scope="col">Weight</th></tr></thead>
+          <tbody id="art"></tbody>
+        </table></div>
+        <div>
+          <div class="box"><table>
+            <caption>Captions</caption>
+            <thead><tr><th scope="col">Style</th><th scope="col">Shown</th><th scope="col">Posts</th><th scope="col">Weight</th></tr></thead>
+            <tbody id="style"></tbody>
+          </table></div>
+          <p class="note">“Shown” counts meme displays, including repeat players. “Posts” counts verified X posts. Small samples have less influence. About one in five picks ignores popularity so new ideas get a chance.</p>
+        </div>
+      </div>
+    </section>
+    <section id="recent" hidden>
+      <h2>Recent links</h2>
+      <div class="box">
+        <table id="links">
+          <thead><tr><th scope="col">Meme</th><th scope="col">Status</th><th scope="col">Visits</th><th scope="col">Remixes</th></tr></thead>
+          <tbody id="shares"></tbody>
+        </table>
+        <p id="empty" hidden>No shared links yet. <a href="/">Make the first meme</a></p>
+      </div>
+      <button id="more" type="button" hidden>Show all recent links</button>
+    </section>
+  </main>
+</body>
+</html>
