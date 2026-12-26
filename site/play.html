@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Be Cooler · Outrun Your Footprint</title>
+<meta name="description" content="Fly a hot air balloon through a 3D obstacle course. Swerve around jets, cheeseburgers and SUVs, collect ice and stay alive for 30 seconds.">
+<link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/arcade.css">
+</head><body>
+<main id="play" data-view="preview">
+<header><h1>BE COOLER</h1><span id="best"></span><button id="sound" aria-label="Mute game"></button></header>
+<div id="flight" tabindex="0" role="group" aria-label="Balloon flight. Space to start or pause, arrow keys or tap to change lanes.">
+  <canvas id="pilot" width="1200" height="800" aria-label="3D balloon flying through tropical islands"></canvas>
+  <div class="flight-title"><strong>OUTRUN YOUR FOOTPRINT</strong><span>Catch the ice. Dodge your life.</span></div>
+  <div class="dash"><span id="hud"></span><span id="points"></span></div>
+  <span id="popScore"></span><strong id="paused">PAUSED</strong>
+  <div class="tutorial">← &nbsp; Tap a lane or use arrow keys &nbsp; →</div>
+</div>
+<section id="finish" hidden><h2 id="verdict"></h2><canvas id="print" width="768" height="512"></canvas></section>
+<nav id="tracks" aria-label="Choose course">
+<button data-track="0" aria-pressed="true">Jet lag</button>
+<button data-track="1" aria-pressed="false">Beef hell</button>
+<button data-track="2" aria-pressed="false">Road rage</button>
+</nav>
+<div id="actions"><button id="start" class="raised yellow">▶ Start flight</button><span id="timer">Survive 30 seconds. Three hits and you’re toast.</span><a id="replay" class="raised" href="/" hidden>Share your roast ↗</a></div>
+</main>
+<script src="/game.js"></script><script src="/ink.js"></script><script src="/png.js"></script><script src="/icons.js"></script>
+<script src="/models.js"></script><script src="/flight-logic.js"></script><script src="/sky.js"></script><script src="/arcade.js"></script>
+</body></html>

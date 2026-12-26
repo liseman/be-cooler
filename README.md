@@ -11,6 +11,8 @@ Pilot a hot air balloon through a 3D obstacle course built from your habits. Fly
 
 ### Play
 
+The standalone **arcade** at `/play` in this source build has three courses. Jet Lag spawns more planes, Beef Hell favors flying burgers and Road Rage brings SUVs. A score card opens the full mixer for sharing.
+
 **Play 3D** starts a 30-second run. Tap a lane or steer with the arrow keys or A and D. Catch ice in succession to earn up to 200 points per crystal. Three collisions end the run. Higher modeled emissions mean more crowded lanes. The score feeds your roast and stays on your device as a personal best. Scores are for fun and self-reported. The shared link carries the result and your mix.
 
 **Roast me** skips the flight. Changing the mix instantly switches to the live meme. **Fly 3D** launches your custom course.
