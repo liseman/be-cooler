@@ -20,7 +20,7 @@ function flightScene(canvas){
     for(const [k,n] of ['pos','rgb'].entries()){
       const a=gl.getAttribLocation(program,n);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,k*12);
     }
-    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(1,.72,.49,1);
   }
   const rgb=c=>colorCache[c]??=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
   function triangle(a,b,c,col,shade=1){
@@ -48,24 +48,24 @@ function flightScene(canvas){
   function shape(kind){
     if(cache[kind])return cache[kind];mesh=[];
     if(kind==='sky'){
-      for(let i=0;i<34;i++){
-        const y=1+i*1.48,t=Math.min(1,i/18);
+      for(let i=-6;i<34;i++){
+        const y=1+i*1.48,t=Math.min(1,Math.max(0,i/15));
         const col='#'+[255-218*t,186-45*t,115+118*t].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
         quad([-60,y,-76],[60,y,-76],[60,y+1.51,-76],[-60,y+1.51,-76],col,1);
       }
       for(let j=-7;j<12;j++){
         const x=j*6,y=2+random()*6;
-        triangle([x-9,1,-54],[x,y,-54],[x+10,1,-54],j%2?'#dd8094':'#ce7398');
+        triangle([x-9,-1.5,-54],[x,y,-54],[x+10,-1.5,-54],j%2?'#dd8094':'#ce7398');
       }
       for(let i=0;i<42;i++){
-        const a=1.94*i/42-.19,b=1.94*(i+1)/42-.19;
-        const p=u=>[10+8*cos(u*Math.PI),4+8*sin(u*Math.PI),-63];
-        triangle(p(a),p(b),[10,4,-63],'#fff493');
+        const a=2*i/42,b=2*(i+1)/42;
+        const p=u=>[18+7*cos(u*Math.PI),5+7*sin(u*Math.PI),-63];
+        triangle(p(a),p(b),[18,5,-63],'#fff493');
       }
-      for(const j of [3,5,7,9])box(10,j,-62,17,.16,.1,'#ffb167');
+      for(const j of [3,5,7,9])box(18,j,-62,14,.16,.1,'#ffb167');
       for(let i=0;i<20;i++) {
         const x=random()*70-35,y=random()*11+5;
-        if(x<5||x>19)for(let j=0;j<3;j++)ball(x+j*2,y,-51,2.8,j===1?1.16:.55,1,'#fff7ed',6,3)
+        if(x<8||x>25)for(let j=0;j<3;j++)ball(x+j*2,y,-51,2.8,j===1?1.16:.55,1,'#fff7ed',6,3)
       }
       quad([-60,-1.45,6],[60,-1.45,6],[60,-1.45,-64],[-60,-1.45,-64],'#2399bc');
       for(let j=0;j<6;j++){
@@ -86,7 +86,7 @@ function flightScene(canvas){
       }else{
         ball(.2,-.35,0,2.02,3.6,2.1,'#8a5270',6,4);ball(.2,2,0,1.5,1.53,1.55,'#feefe1',6,4);
       }
-    }else if(kind==='foam')box(0,0,0,1,.008,.18,'#abedee');
+    }else if(kind==='foam')box(0,0,0,.81,.008,.086,'#abedee');
     else if(kind==='dash')box(0,0,0,.044,.033,1.6,'#fff6d9');
     else if(kind==='shadow')ball(0,0,0,.79,.03,.68,'#167089',8,2);
     else flightModel(kind,box,ball,rod);

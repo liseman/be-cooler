@@ -1,5 +1,5 @@
 // The same mix powers the 3D course and the printable result.
-let scene,run,frame,lastFrame,mode='poster',demoTime=0,animTime=0;
+let scene,run,frame,lastFrame,mode='poster';
 const air=$('flight'),stageGame=$('play'),pilot=$('pilot'),best=()=>read('best',0);
 function modeSet(m){
   mode=m;stageGame.dataset.view=m;air.hidden=m==='poster';
@@ -63,7 +63,7 @@ function loopFlight(){
 }
 function lobby(){
  if(!scene)scene=flightScene(pilot);
- modeSet('preview');$('result').hidden=true;loopFlight();
+ current&&resetFace();modeSet('preview');$('result').hidden=true;loopFlight();
 }
 function pauseFlight(){
  if(mode==='run'){cancelAnimationFrame(frame);modeSet('paused')}
@@ -81,7 +81,8 @@ $('fly').onclick=()=>{lobby();launch()};
 $('newFlight').onclick=launch;
 $('instant').onclick=()=>{changed();roll(-1,0,false,true)};
 air.onpointerdown=e=>{
- if(mode==='preview'||mode==='paused'){launch();return}
+ if(mode==='paused'){launch();return}
+ if(mode==='preview')launch();
  const rect=air.getBoundingClientRect();
  run.lane=Math.min(1,Math.max(-1,Math.floor((e.clientX-rect.left)*3/rect.width)-1));
  air.focus({preventScroll:true});

@@ -367,7 +367,20 @@ function familiar(card,attempt,pick,scene,art,flights,mi,kids,cred,tons){
  ["TURN DOWN THE AC","INSTALL A DIMMER ON THE SUN","THE SKY HAS NO UNDO BUTTON"],
  ["SAVE THE GLACIER","PUT WINTER ON MY CREDIT CARD","THE ICE CUBE HAS A PUBLICIST"]
  ][art];
- const [sane,chaos,consequence]=action, claim=pick(ballot);
+ // Additional paired setups keep the format recognizable on repeated deals.
+ const alt=[
+   ['CALL MY SENATOR','BUY A SNORKEL FOR MY DOG','MY ZIP CODE IS A REEF'],
+   ['ORDER THE SALAD','SAY THE COW ATE ONE FOR ME','MY BURGER NEEDS A PASTURE'],
+   ['BUY A BIKE','TOW IT TO A BIKE PATH','MY TANK COSTS MORE THAN MY RENT'],
+   ['MAKE A VIDEO CALL','FLY TO A MEETING ABOUT ZOOM','MY MILES EXPIRE BEFORE THE CO2'],
+   ['LEAVE A LEGACY','LEAVE THE BILL TO MY KIDS','THEY ALL WANT THEIR OWN PLANET'],
+   ['SKIP THE BEEF','HAVE BEEF WITH EVERYONE','MY DIET BECAME MY WHOLE BIO'],
+   ['CHANGE A LIGHTBULB','CHANGE THE BIG ONE OUTSIDE','THE SUN FILES A GRIEVANCE'],
+   ['BUY A FREEZER','PUT THE SKY ON AUTOPAY','WINTER HAS IN-APP PURCHASES']
+ ][art];
+ const [sane,chaos,consequence]=pick([action,alt]);
+ const numerical=[tons+' TONS IS A LIGHT SNACK','STEAK IS A FORM OF RECYCLING',mi+' IS A SHORT WALK',f+(f===1?' FLIGHT IS':' FLIGHTS ARE')+' A STAYCATION',kids+(k===1?' IS':' ARE')+' A CLIMATE POLICY',DIET[d].toUpperCase()+' IS A RELIGION','THE SUN OWES ME $'+c,'WINTER IS WORTH $'+c][art];
+ const claim=pick([...ballot,numerical]);
  const who=pick(['MY EX','MY HOA','MY MOM','MY BOSS','MY DAD','MY PR TEAM','MY DATE','MY SHRINK','THE IRS','MY LAWYER','MY BANK','MY DOG','MY LANDLORD','THE UN']);
  const extra=scene>=8?EXTRA[scene-8].replace('%C',c).split('|'):[topic,consequence];
  const [setup,punch]=extra;
