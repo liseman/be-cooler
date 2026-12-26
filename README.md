@@ -1,6 +1,6 @@
 # Be Cooler
 
-**[Play Be Cooler](https://be-cooler.pages.dev/) · [See what actually gets shared](https://be-cooler.pages.dev/stats)**
+**[Play the 3D arcade](https://be-cooler.pages.dev/play) · [Mix your footprint](https://be-cooler.pages.dev/) · [See what actually gets shared](https://be-cooler.pages.dev/stats)**
 
 **“I fit in a carry-on. I brought the whole fucking jet.”**  
 — A Chihuahua with your frequent-flyer status
