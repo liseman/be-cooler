@@ -39,7 +39,7 @@ function roast(card,attempt=0){
   const flights=f+' ROUND TRIP'+(f===1?'':'S'),kids=k+(k===1?' KID':' KIDS'),mi=m+',000 MILES',cred=c+' COOLING CREDIT'+(c===1?'':'S');
   const tons=footprint(mix).total.toFixed(1);
   const rows=[
-    [f?"I GAVE UP {STRAWS|PLASTIC STRAWS|SINGLE-USE FORKS}|AND FLEW TO {BALI|FIJI|MAUI|CANCUN} TO THANK THE TURTLES":"I QUIT FLYING|THE OCEAN'S COMING TO ME",
+    [f?"{I GAVE UP STRAWS|I QUIT PLASTIC STRAWS|I SWITCHED TO PAPER STRAWS|I BANNED PLASTIC FORKS|I BOUGHT A METAL STRAW|I BROUGHT MY OWN STRAW|I RECYCLED ONE BOTTLE}|AND FLEW TO {BALI|FIJI|MAUI|CANCUN|TAHITI|HAWAII|PHUKET|CABO|IBIZA|ARUBA|TULUM|GOA|KEY WEST|BARBADOS} TO THANK THE TURTLES":"I QUIT FLYING|THE OCEAN'S COMING TO ME",
      "I'M SAVING THE {REEFS|RAINFOREST|WHALES|POLAR BEARS}|AS MY {LOCK SCREEN|DESKTOP WALLPAPER|ZOOM BACKGROUND}",
      "THE PLANET'S ON FIRE|{GREAT LIGHTING THOUGH|WE CALL IT A SOFT LAUNCH|BUT LOOK AT THAT ENGAGEMENT}",
      "MY RETIREMENT PLAN|{INLAND BEACHFRONT|OCEAN VIEWS IN NEVADA|SCUBA DIVING IN MIAMI}",
@@ -59,7 +59,7 @@ function roast(card,attempt=0){
      "I FLEW TO A CLIMATE SUMMIT|{THE WIFI AT HOME WAS FINE|TO DISCUSS REMOTE WORK|TO PRESENT ON ZOOM}",
      "I'M IN A LONG DISTANCE THING|{WITH THE DUTY FREE SHOP|WITH THE OZONE LAYER|WITH A HOTEL BUFFET}",
      flights+" THIS YEAR|{GLOBAL WARMING, GLOBAL ENTRY|MY LUGGAGE HAS STATUS|THE PILOT CALLS ME DAD}"],
-    ["I WANT A BETTER WORLD|{SO I MADE MORE LANDLORDS|SO I HIRED "+kids+" TO FIX IT|I'VE DELEGATED IT TO "+kids+"}",
+    ["I WANT A BETTER WORLD|{SO I MADE MORE LANDLORDS|SO I HIRED "+kids+" TO FIX IT|I DELEGATED IT TO "+kids+"}",
      "I MADE "+kids+"|{TO TAKE OUT THE RECYCLING|TO REUSE ONE STROLLER|TO INHERIT MY TOTE BAGS}",
      "I HAVE "+kids+"|{THAT'S ORGANIC GROWTH|MY STARTUP MAKES TAXPAYERS|UNPAID CLIMATE INTERNS}",
      "I LEFT MY KIDS {A BEACH HOUSE|WATERFRONT PROPERTY}|{IT USED TO BE INLAND|THEY'LL NEED A SNORKEL}",
@@ -83,9 +83,19 @@ function roast(card,attempt=0){
   let line=rows[art][style];
   // A fresh comedian, job and venue once the concise first picks have circulated.
   if(attempt>=3){
-    const target=pick([flights,DIET[d].toUpperCase(),kids,cred,tons+' TONS A YEAR',m?mi:'NO GAS CAR']);
+    const subject=[
+      [flights,tons+' TONS A YEAR',cred],
+      ['I EAT MEAT','I BUY BEEF',DIET[d].toUpperCase()],
+      ['I DRIVE '+mi,mi+' A YEAR',mi+' ON GAS'],
+      [flights,flights+' A YEAR',f+' RETURN FLIGHTS'],
+      [kids,'I HAVE '+kids,'I FEED '+kids],
+      [DIET[d].toUpperCase()+' DIET',tons+' TONS A YEAR',flights],
+      [cred,'$'+c+' TO DIM THE SUN','$'+c+' ON BALLOONS'],
+      [cred,'$'+c+' ON COOLING',tons+' TONS A YEAR']
+    ];
+    const target=pick(subject[art]);
     const bits=[
-      ['MY '+pick(['THERAPIST','EX','MOM','PILOT','BROKER','PASTOR','BOSS','LANDLORD','INTERN','ACCOUNTANT'])+' SAW MY STATS',pick(['NOW WE ONLY MEET ON ZOOM','AND BOUGHT A KAYAK','AND SHORTED FLORIDA','AND MOVED TO A HILL','AND UPDATED THE WILL'])],
+      [target,pick(['I BLAME MY ','AT LEAST I RECYCLE MY ','I OFFSET IT WITH MY ','BUT I SHARE MY '])+pick(['YOGA MAT','COFFEE CUP','TESLA','ECO ANXIETY','TOTE BAG','CARBON GUILT','EX','DIVIDENDS','GREY WATER','EMOTIONAL BAGGAGE'])],
       [target,pick(['MY TOTE BAG IS SWEATING','MY PR TEAM JUST QUIT','BUT I COMPOST MY RECEIPTS','I ROUND DOWN TO ZERO','SOUNDS BETTER IN METRIC','THE TURTLES SENT A LAWYER','I BLAME THE PREVIOUS TENANT','THE JURY IS STILL OUT','BEATS GOING TO THERAPY'])],
       [target,pick(['NET ZERO BY ','I BLAME ','SPONSORED BY ','BANNED IN ','CANCELLED BY ','CERTIFIED BY ','OFFSET WITH '])+pick(['BIG KALE','MY EX','THE JET LOBBY','BIG OAT MILK','GOOD VIBES','CORPORATE YOGA','MY LIFE COACH','THE DOG','A PAPER STRAW','THE GROUP CHAT','PRIVATE EQUITY','TAX CREDITS','MY DAD'])],
       [target,pick(['MY ','EVEN MY ','NOW MY '])+pick(['YACHT','PR TEAM','SUV','INFLUENCER','BARISTA','PILOT','BURGER','COMPOST BIN','TOTE BAG','PENSION FUND','GURU','THERAPIST','DOG','CARBON OFFSET'])+pick([' IS IN THERAPY',' HAS A LAWYER',' HAS A PODCAST',' WANTS A RAISE',' LIED UNDER OATH',' IS A CLIMATE REFUGEE',' NEEDS AN OFFSET',' HAS A PUBLICIST',' BOUGHT A BUNKER'])],
@@ -456,21 +466,27 @@ async function invent(env,config){
   const ticket=await env.DB.prepare("INSERT INTO inference VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET n=n+1 WHERE n<450 RETURNING n").first();
   if(!ticket)return;
   const prompt="Write ONE viciously funny first-person meme roasting my own climate hypocrisy. Two short lines ONLY separated by a pipe |, each 32 characters max. Dry, surprising punchline. No hashtags, labels, moralizing, punching down, hate, sex, URLs, or newlines. Example: GAVE UP PLASTIC STRAWS|FLEW TO BALI TO THANK A TURTLE. Use a different joke. Use "+STYLE[style]+". Picture: "+ART[art]+". Use one or two of these annual facts: "+f+" round trip flights, "+m*1000+" gas miles, "+DIET[d]+" diet, "+k+" kids, $"+c+" on cooling balloons (not removal).";
-  const out=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[{role:'user',content:prompt}],max_tokens:85,temperature:1.08});
+  const out=await env.AI.run('@cf/mistralai/mistral-small-3.1-24b-instruct',{messages:[{role:'user',content:prompt}],max_tokens:70,temperature:.94});
   let r=out.response||out.choices?.[0]?.message?.content||'';
+  if(typeof r!=='string')return;
+  r=r.replace(/^(?:TOP|BOTTOM)(?: TEXT| LINE)?:\s*/gim,'').replace(/[.]{3}|…/g,'..').replace(/[:;]/g,',').trim();
   let lines=String(r).toUpperCase().replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[“”"*]/g,'').trim().split(/\s*\|\s*|\n+/).map(s=>s.trim());
   if(lines.length!==2||lines.some(s=>!/^[A-Z0-9 ',.!?$%&+()-]{4,39}$/.test(s))||lines[0]===lines[1])return;
   return {...config,top:lines[0],bottom:lines[1],ai:true};
 }
 async function deal(req,env){
-  if(req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json')||(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin))return bcJSON({error:'Invalid request'},400);
+  if(req.method!=='POST'||!/^application\/json\b/i.test(req.headers.get('Content-Type')||'')||(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin))return bcJSON({error:'Invalid request'},400);
   if(+req.headers.get('Content-Length')>1000)return bcJSON({},413);
   const raw=await req.text();if(raw.length>1000)return bcJSON({},413);let v;try{v=JSON.parse(raw)}catch{return bcJSON({},400)}
   if(!v||!validMix(v.mix)||!Number.isInteger(v.art)||!ART[v.art]||!Number.isInteger(v.style)||!STYLE[v.style]||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295)return bcJSON({error:'Invalid roll'},400);
   const {mix,seed,style,art}=v, config={mix,seed,style,art};
   const db=env.DB;
   await ensureDeck(db);
-  const ai=v.invent===true?await Promise.race([invent(env,config).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),4200))]):null;
+  let ai=null, timer;
+  if(v.invent===true){
+    try{ai=await Promise.race([invent(env,config),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5500)})])}
+    catch{ai=null}finally{clearTimeout(timer)}
+  }
   const code=crypto.randomUUID().replaceAll('-','').slice(0,20);
   const skip=new Set();
   for(let i=0;i<14;i++){

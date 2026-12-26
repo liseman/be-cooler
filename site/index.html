@@ -9,8 +9,8 @@
 </head><body>
 <header><div class="shell nav">
 <h1><img src="/logo.svg" alt=""><span>BE COOLER</span></h1>
-<div class="navtools"><button id="help"><i data-ico="info"></i><span>How it works</span></button>
-<button class="badge" id="collection"><i data-ico="cards"></i> <span>Collection</span> <b id="count">0/8</b></button>
+<div class="navtools"><button id="help" aria-label="How it works"><i data-ico="info"></i><span>How it works</span></button>
+<button class="badge" id="collection" aria-label="Collection"><i data-ico="cards"></i> <span>Collection</span> <b id="count">0/8</b></button>
 <button id="sound" aria-label="Turn sound off" title="Sound"><i data-ico="sound"></i></button></div>
 </div></header>
 <main class="shell">
@@ -22,7 +22,7 @@
 <button class="meter" id="math"><span><small>Annual footprint</small><strong id="total"></strong> <b>t CO₂e</b></span><span class="meterSide"><i data-ico="info"></i><span id="meterbar"></span></span></button>
 </section>
 <section id="play" aria-label="Your meme">
-<div id="stage" role="group" tabindex="0" aria-label="Drag left or right, or press space to roll a new meme">
+<div id="stage" title="Swipe or tap to roll another roast" role="group" tabindex="0" aria-label="Drag left or right, or press space to roll a new meme">
 <div id="drum"><div class="face" id="front"><canvas width="768" height="512" id="now"></canvas></div><div class="face" id="back"><canvas width="768" height="512" id="next"></canvas></div></div>
 </div>
 <div class="buttons">

@@ -10,7 +10,7 @@ How many cheeseburgers can a weather balloon absolve? Pick your vices, spin the 
 
 Set flights, annual miles in a gas car, diet, kids at home and Cooling Credits. Drag the illustrated reel sideways, press space on it or hit **Roast again**. Collect all eight versions of Earth. **Take a dare** deals a life, a two-move emissions limit and one nonnegotiable vice. Reset leaves the collection alone.
 
-The browser draws the live preview. A Cloudflare Pages Worker reserves every finished caption pair behind a SQLite unique constraint. A roll uses eight original illustrated scenes, five joke styles, branching text, new inks, rays, particles, and a 40-bit print mark. AI rerolls use a short prompt with the selected choices, a daily ceiling of 450 attempts and a procedural fallback. Outputs can share ideas and base art. Reopening an edition deliberately reproduces it.
+The browser draws the live preview. A Cloudflare Pages Worker reserves every finished caption pair behind a SQLite unique constraint. A roll uses eight original illustrated scenes, five joke styles, branching text, new inks, rays, particles, and a 40-bit print mark. AI rerolls use Mistral Small 3.1 on Workers AI with a short prompt with the selected choices, a daily ceiling of 450 attempts and a procedural fallback. Outputs can share ideas and base art. Reopening an edition deliberately reproduces it.
 
 ### Measuring the joke
 
@@ -24,7 +24,7 @@ Cards contain slider choices, a seed and a caption. Random browser IDs, attribut
 
 ### Annual estimates
 
-The partial model includes a 4,000 km economy round trip at about 151 g CO₂e/km, [400 g tailpipe CO₂ per gas-car mile](https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle) and [six UK diet groups](https://www.nature.com/articles/s43016-023-00795-w) from 2.47 to 10.24 kg CO₂e/day. Each kid adds a stylized 40% of the adult diet for this year. Housing, services and most purchases are outside the game. [Travel comparison](https://ourworldindata.org/grapher/carbon-footprint-travel-mode).
+The partial model includes a 4,000 km economy round trip at about 151 g CO₂e/km, [400 g tailpipe CO₂ per gas-car mile](https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle) and [six UK diet groups](https://ua.futurefood4climate.eu/wp-content/uploads/2023/09/s43016-023-00795-w.pdf#page=5) from 2.47 to 10.24 kg CO₂e/day. Each kid adds a stylized 40% of the adult diet for this year. Housing, services and most purchases are outside the game. [Travel comparison](https://ourworldindata.org/grapher/carbon-footprint-travel-mode).
 
 The creator co-founded Make Sunsets. Its $1 credit funds stratospheric aerosol releases. Its claimed temporary cooling is uncertain and is never subtracted from emissions. No purchases are required.
 

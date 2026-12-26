@@ -15,21 +15,27 @@ async function invent(env,config){
   const ticket=await env.DB.prepare("INSERT INTO inference VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET n=n+1 WHERE n<450 RETURNING n").first();
   if(!ticket)return;
   const prompt="Write ONE viciously funny first-person meme roasting my own climate hypocrisy. Two short lines ONLY separated by a pipe |, each 32 characters max. Dry, surprising punchline. No hashtags, labels, moralizing, punching down, hate, sex, URLs, or newlines. Example: GAVE UP PLASTIC STRAWS|FLEW TO BALI TO THANK A TURTLE. Use a different joke. Use "+STYLE[style]+". Picture: "+ART[art]+". Use one or two of these annual facts: "+f+" round trip flights, "+m*1000+" gas miles, "+DIET[d]+" diet, "+k+" kids, $"+c+" on cooling balloons (not removal).";
-  const out=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[{role:'user',content:prompt}],max_tokens:85,temperature:1.08});
+  const out=await env.AI.run('@cf/mistralai/mistral-small-3.1-24b-instruct',{messages:[{role:'user',content:prompt}],max_tokens:70,temperature:.94});
   let r=out.response||out.choices?.[0]?.message?.content||'';
+  if(typeof r!=='string')return;
+  r=r.replace(/^(?:TOP|BOTTOM)(?: TEXT| LINE)?:\s*/gim,'').replace(/[.]{3}|…/g,'..').replace(/[:;]/g,',').trim();
   let lines=String(r).toUpperCase().replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[“”"*]/g,'').trim().split(/\s*\|\s*|\n+/).map(s=>s.trim());
   if(lines.length!==2||lines.some(s=>!/^[A-Z0-9 ',.!?$%&+()-]{4,39}$/.test(s))||lines[0]===lines[1])return;
   return {...config,top:lines[0],bottom:lines[1],ai:true};
 }
 async function deal(req,env){
-  if(req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json')||(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin))return bcJSON({error:'Invalid request'},400);
+  if(req.method!=='POST'||!/^application\/json\b/i.test(req.headers.get('Content-Type')||'')||(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin))return bcJSON({error:'Invalid request'},400);
   if(+req.headers.get('Content-Length')>1000)return bcJSON({},413);
   const raw=await req.text();if(raw.length>1000)return bcJSON({},413);let v;try{v=JSON.parse(raw)}catch{return bcJSON({},400)}
   if(!v||!validMix(v.mix)||!Number.isInteger(v.art)||!ART[v.art]||!Number.isInteger(v.style)||!STYLE[v.style]||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295)return bcJSON({error:'Invalid roll'},400);
   const {mix,seed,style,art}=v, config={mix,seed,style,art};
   const db=env.DB;
   await ensureDeck(db);
-  const ai=v.invent===true?await Promise.race([invent(env,config).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),4200))]):null;
+  let ai=null, timer;
+  if(v.invent===true){
+    try{ai=await Promise.race([invent(env,config),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5500)})])}
+    catch{ai=null}finally{clearTimeout(timer)}
+  }
   const code=crypto.randomUUID().replaceAll('-','').slice(0,20);
   const skip=new Set();
   for(let i=0;i<14;i++){

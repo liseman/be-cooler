@@ -48,7 +48,7 @@ function update(){
 function register(card){
  const first=!cards[card.art];cards[card.art]=card;save('cards',cards);
  const n=Object.keys(cards).length;$('count').textContent=n+'/8';
- if(first&&n>1&&!game){toast(n===8?'All 8 unlocked. You magnificent disaster.':'Unlocked '+ART[card.art]+' · '+n+'/8');tick(550,.12)}
+ if(first&&n>1&&!game&&$('quest').hidden){toast(n===8?'All 8 unlocked. You magnificent disaster.':'Unlocked '+ART[card.art]+' · '+n+'/8');tick(550,.12)}
 }
 async function print(c){
  const {indices,palette}=await renderCard(null,location.origin,c),image=new ImageData(768,512);
@@ -74,17 +74,17 @@ async function show(c,token,dir=0,preview=false){
  put(now);resetFace();current=c;
  const label=c.top+' / '+c.bottom;
  now.setAttribute('aria-label',ART[c.art]+'. '+label);$('explain').textContent=label;
- $('serial').textContent=ART[c.art]+(preview?' · Printing…':c.number?' · #'+String(c.number).padStart(4,'0'):' · Local preview');
+ $('serial').textContent=ART[c.art]+(preview?' · Printing…':c.number?' · #'+String(c.number).padStart(4,'0')+(c.ai?' · AI':''):' · Local preview');
  if(!preview){register(c);enable(true)}
 }
 function changed(){
  if(!moved){moved=true;record('play');if(from){record('remix',from);$('shared').textContent='Your remix · Original footprint '+footprint(shared.mix).total.toFixed(1)+' t CO₂e';history.replaceState(null,'','/')}}
 }
 function roll(focus=-1,dir=0,invent=false,initial=false){
- const token=++serial;clearTimeout(hold);enable(false);if(!dir)resetFace();update();
+ const token=++serial;clearTimeout(hold);enable(false);if(!dir||flip)resetFace();update();
  const seed=crypto.getRandomValues(new Uint32Array(1))[0];
  const config=draw(mix.slice(),focus,seed,rows,current?.art);
- if(initial){config.art=0;config.style=0}
+ if(initial&&seed%5!==0){config.art=0;config.style=seed%3===0?config.style:0}
  const quick=roast(config);
  const preview=show(quick,token,dir,true).catch(()=>{});
  const play=async()=>{
@@ -158,12 +158,12 @@ $('dare').onclick=()=>{
 $('bail').onclick=endDare;
 $('math').onclick=()=>{
  const {parts,total}=footprint(mix);
- openDialog('Do the math','<p>Rough annual estimate in metric tons of CO₂ equivalent for these choices. Excludes housing, purchases, services and most indirect emissions.</p><table>'+['Flights','Gas car','Your diet','Your share of kids’ food'].map((name,i)=>'<tr><td>'+name+'</td><td>'+parts[i].toFixed(2)+'</td></tr>').join('')+'<tr><td>Total</td><td>'+total.toFixed(2)+'</td></tr></table><p><b>Flights</b> assume 4,000 km per economy round trip at roughly 151 g per passenger-kilometer, including altitude effects. <a href="https://ourworldindata.org/grapher/carbon-footprint-travel-mode" target="_blank" rel="noreferrer">Travel data</a></p><p><b>Driving</b> uses <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noreferrer">400 g per gas car mile</a> at the tailpipe.</p><p><b>Diet</b> runs from 2.47 to 10.24 kg CO₂e per day in a <a href="https://www.nature.com/articles/s43016-023-00795-w" target="_blank" rel="noreferrer">UK study</a>. For each kid we assign 40% of your diet, assuming 80% portions and two adults splitting the bill. A game assumption for this year only.</p><p><b>'+mix[4]+' Cooling Credits</b> cost $'+mix[4]+' in this scenario. Make Sunsets estimates one gram of stratospheric SO₂ temporarily counteracts the warming from roughly one ton of CO₂ for one year. That estimate is uncertain and the CO₂ remains. Credits never reduce the total above.</p>');
+ openDialog('Do the math','<p>Rough annual estimate in metric tons of CO₂ equivalent for these choices. Excludes housing, purchases, services and most indirect emissions.</p><table>'+['Flights','Gas car','Your diet','Your share of kids’ food'].map((name,i)=>'<tr><td>'+name+'</td><td>'+parts[i].toFixed(2)+'</td></tr>').join('')+'<tr><td>Total</td><td>'+total.toFixed(2)+'</td></tr></table><p><b>Flights</b> assume 4,000 km per economy round trip at roughly 151 g per passenger-kilometer, including altitude effects. <a href="https://ourworldindata.org/grapher/carbon-footprint-travel-mode" target="_blank" rel="noreferrer">Travel data</a></p><p><b>Driving</b> uses <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noreferrer">400 g per gas car mile</a> at the tailpipe.</p><p><b>Diet</b> runs from 2.47 to 10.24 kg CO₂e per day in a <a href="https://ua.futurefood4climate.eu/wp-content/uploads/2023/09/s43016-023-00795-w.pdf#page=5" target="_blank" rel="noreferrer">UK study</a>. For each kid we assign 40% of your diet, assuming 80% portions and two adults splitting the bill. A game assumption for this year only.</p><p><b>'+mix[4]+' Cooling Credits</b> cost $'+mix[4]+' in this scenario. Make Sunsets estimates one gram of stratospheric SO₂ temporarily counteracts the warming from roughly one ton of CO₂ for one year. That estimate is uncertain and the CO₂ remains. Credits never reduce the total above.</p>');
 };
 $('about').onclick=()=>openDialog('Follow the money','<p>The creator co-founded <b>Make Sunsets</b>. Its $1 Cooling Credits fund stratospheric aerosol releases. Any cooling is temporary and uncertain, with potential environmental risks.</p><p><b>Charm Industrial</b> sells carbon removal via stored bio-oil. <b>Amtrak</b> sells train tickets. Compare routes and check current prices, fees and subscription terms on each site.</p><p>Adjusting a slider never makes a purchase.</p>');
 $('help').onclick=()=>{
  openDialog('Be Cooler','<p>Dial in your annual habits. The planet will take it personally. Swipe the 3D reel or hit <b>Roast again</b> for another punchline. Collect all eight characters or take a two-move dare.</p><p>Save the image, copy a replay link, or send the meme to X. A shared link reveals your slider choices. Opening a draft never posts for you.</p><p>We remix eight original illustrations with new inks and effects. Fresh captions come from a joke generator and optional AI rerolls. Verified X posts and the visits and remixes they bring influence future picks. Newcomers still get airtime.</p><small>We save anonymous browser IDs, generated cards with their inputs, share events and submitted public post IDs. A link holder can view its card. No X credentials required.</small><button class="raised yellow" id="more">See the math</button><a href="/stats">Share stats ↗</a>');
- $('more').onclick=$('math').onclick;
+ $('more').onclick=$('math').onclick;const last=read('last',null);if(last){const again=document.createElement('button');again.className='raised';again.textContent='Verify my last X post';again.onclick=()=>confirmShare(last);$('body').appendChild(again)}
 };
 function requireCard(){if(current?.code)return true;toast('This print is offline. Download it or roll again.');return false}
 const replayURL=id=>location.origin+'/s/'+id+'/'+current.code;
@@ -178,7 +178,7 @@ $('download').onclick=()=>{
 };
 function confirmShare(id){
  openDialog('Did you post it?','<p>X decides whether to show the image preview. Your link always opens this meme and mix.</p><button id="said" class="raised yellow">Yes, I posted</button><button id="cancel" class="raised">Nope</button><p>Paste the public post link to verify the share and see how many people played it. Leave the tag in your post.</p><form id="claim"><input aria-label="X post link" type="url" required placeholder="https://x.com/you/status/…"><button class="raised dark">Verify post</button> <a href="/stats?id='+id+'">Track this link ↗</a></form><small id="feedback"></small>');
- $('cancel').onclick=()=>$('pop').close();
+ $('cancel').onclick=()=>{save('last',null);$('pop').close()};
  $('said').onclick=async()=>{const ok=await record('said',id);$('said').textContent=ok?'Reported ✓':'Retry report';$('said').disabled=!!ok};
  $('claim').onsubmit=async e=>{e.preventDefault();const fb=$('feedback');fb.textContent='Checking X…';try{
  await get('/api/event',{player,event:'claim',id,post:e.currentTarget.querySelector('input').value.trim()});fb.textContent='Verified! Follow the visits and remixes above.';save('last',null);
@@ -195,12 +195,12 @@ $('twitter').onclick=()=>{
 async function init(){
  update();soundState();$('count').textContent=Object.keys(cards).length+'/8';
  const loadTaste=()=>get('/api/taste').then(v=>{rows=v.rows}).catch(()=>{});
- loadTaste();setInterval(()=>{if(!document.hidden)loadTaste()},90000);
+ const loaded=loadTaste();setInterval(()=>{if(!document.hidden)loadTaste()},90000);
  if(shared){
    $('shared').hidden=false;$('shared').textContent='Challenge accepted? Beat '+footprint(mix).total.toFixed(1)+' t with one slider. Your turn.';
    enable(false);await show(shared,++serial);
    const seen=()=>{if(!document.hidden){record('visit',from);document.removeEventListener('visibilitychange',seen)}};
    setTimeout(()=>{document.addEventListener('visibilitychange',seen);seen()},1200);
- }else roll(-1,0,false,true);
+ }else{await Promise.race([loaded,new Promise(r=>setTimeout(r,220))]);if(!serial)roll(-1,0,false,true)}
 }
 init();
