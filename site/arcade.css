@@ -2,6 +2,7 @@ body{min-height:100svh;display:grid;place-items:center;background:#16203d;backgr
 #play{display:grid;gap:clamp(9px,1.8vh,20px);width:min(94vw,calc(119svh - 144px),1050px);padding:12px 0;min-width:min(95vw,360px)}
 header{display:flex;align-items:center;gap:16px;border:0}
 header h1{font:clamp(28px,4.8vh,50px)/1.16 Anton;transform:skew(-9deg) rotate(-2deg);color:#ffda38;-webkit-text-stroke:1.5px #171610;text-shadow:2px 3px #ff6a38,4px 5px #111}
+#sound{color:var(--ink)}
 #best{margin-left:auto;color:#bff3ff;font-size:15px;letter-spacing:.04em;font-weight:850;text-transform:uppercase}
 #flight{border-color:#101423;box-shadow:0 0 0 3px #ffedb5,0 9px 0 #060916;color:#171610}
 #actions,#tracks{display:flex;gap:12px;align-items:center}
