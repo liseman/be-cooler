@@ -11,10 +11,17 @@ async function bcCardFile(env, origin, basename) {
     return new Uint8Array(await res.arrayBuffer());
   };
   if (env) return read();
-  if (!bcCardFiles.has(url)) {
-    bcCardFiles.set(url, read().catch(err => { bcCardFiles.delete(url); throw err; }));
-  }
-  return bcCardFiles.get(url);
+  // Browsers keep the last 12 files hot. A long session never pins all 114
+  // half-megabyte scenes. Eviction does not interrupt a render in progress.
+  let file = bcCardFiles.get(url);
+  if (file) bcCardFiles.delete(url);
+  else file = read().catch(err => {
+    if (bcCardFiles.get(url)===file) bcCardFiles.delete(url);
+    throw err;
+  });
+  bcCardFiles.set(url,file);
+  if(bcCardFiles.size>12) bcCardFiles.delete(bcCardFiles.keys().next().value);
+  return file;
 }
 
 function bcCaption(indices, shadow, font, text, row) {
@@ -57,7 +64,7 @@ function bcCaption(indices, shadow, font, text, row) {
 }
 
 async function renderCard(env, origin, card) {
-  if (!Number.isInteger(card.art) || card.art<0 || card.art>7) throw new RangeError('Invalid artwork');
+  if (!Number.isInteger(card.art) || card.art<0 || card.art>=114) throw new RangeError('Invalid artwork');
   const [raw,font] = await Promise.all([
     bcCardFile(env,origin,card.art), bcCardFile(env,origin,'anton')
   ]);

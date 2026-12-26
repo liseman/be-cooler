@@ -1,6 +1,7 @@
 /* Offline social card builder. Run with Node >=22.2 and sharp installed.
  * Each .bin stores indexed artwork and a palette to customize in the Worker.
- * The Worker needs neither sharp nor a font renderer.
+ * The Worker needs neither sharp nor a font renderer. Example for extending a
+ * deployment without rebuilding originals: ONLY_FROM=8 ONLY_TO=113 node gen-og.cjs
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,6 +9,9 @@ const os = require('node:os');
 const z = require('node:zlib');
 const assert = require('node:assert/strict');
 
+const first = Number(process.env.ONLY_FROM ?? 0), last = Number(process.env.ONLY_TO ?? 113);
+assert.ok(Number.isInteger(first) && Number.isInteger(last) && first>=0 && first<=last && last<114,
+  'ONLY_FROM and ONLY_TO must describe an inclusive range within 0..113');
 const site = path.join(__dirname, 'site'), dir = path.join(site, 'og');
 fs.mkdirSync(dir, {recursive: true});
 // Force the same bundled face on macOS and Linux, independent of installed fonts.
@@ -67,7 +71,7 @@ async function alphabet() {
 }
 
 async function background(id) {
-  const art = await sharp(path.join(site,'art',id+'.webp')).removeAlpha().raw()
+  const art = await sharp(path.join(site,'art',id+'.webp')).resize(768,512,{fit:'cover'}).removeAlpha().raw()
     .toBuffer({resolveWithObject:true});
   assert.equal(art.info.width,768);
   assert.equal(art.info.height,512);
@@ -138,6 +142,6 @@ async function background(id) {
 }
 
 (async()=>{
-  await alphabet();
-  for(let id=0;id<8;id++) await background(id);
+  if(first===0) await alphabet();
+  for(let id=first;id<=last;id++) await background(id);
 })().finally(()=>fs.rmSync(temp,{recursive:true,force:true}));

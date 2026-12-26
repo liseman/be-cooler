@@ -1,5 +1,6 @@
 // Prepended to the Pages worker. All identities are random browser/link IDs.
 const bcReady = new WeakSet();
+const BCCOUNT = 114, BCSTYLES = 17;
 async function metrics(request, env, ctx) {
   const url = new URL(request.url), db = env.DB;
   const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -27,7 +28,7 @@ async function metrics(request, env, ctx) {
         typeof player !== "string" || !/^[a-f0-9]{16}$/.test(player)) return fail(400, "Invalid event or player");
     if (event !== "play" && event !== "show" && !validID(id)) return fail(400, "Invalid link");
     if (event === "show" || (["draft","copy"].includes(event) && (art !== undefined || style !== undefined))) {
-      if (!Number.isInteger(art) || art < 0 || art > 7 || !Number.isInteger(style) || style < 0 || style > 4)
+      if (!Number.isInteger(art) || art < 0 || art >= BCCOUNT || !Number.isInteger(style) || style < 0 || style >= BCSTYLES)
         return fail(400, "Invalid art or style");
     }
   }
@@ -55,9 +56,14 @@ async function metrics(request, env, ctx) {
         sql("SELECT art, style, count(*) AS visits, sum(remix) AS remixes " +
           "FROM bc_visits JOIN bc_shares USING (id) WHERE art IS NOT NULL GROUP BY art, style")
       ]);
-      const rows = Array.from({ length: 40 }, (_, i) => ({ art: Math.floor(i/5), style: i%5,
-        shows: 0, drafts: 0, verified: 0, reported: 0, visits: 0, remixes: 0 }));
-      for (const group of groups) for (const row of group.results) Object.assign(rows[row.art*5 + row.style], row);
+      // Persisted IDs stay unchanged. Materialize only observed pairs in art-major order.
+      const pairs = [];
+      for (const group of groups) for (const row of group.results) {
+        const key = row.art*BCSTYLES + row.style;
+        pairs[key] ??= { art: row.art, style: row.style, shows: 0, drafts: 0, verified: 0, reported: 0, visits: 0, remixes: 0 };
+        Object.assign(pairs[key], row);
+      }
+      const rows = pairs.filter(r => r.shows || r.drafts || r.verified || r.reported || r.visits || r.remixes);
       return json({ ok: true, rows });
     }
     if (stats) {

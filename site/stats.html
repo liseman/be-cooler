@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex">
   <title>Meme stats · Be Cooler</title>
   <link rel="stylesheet" href="/stats.css">
-  <script src="/game.js" defer></script>
-  <script src="/stats.js" defer></script>
+  <script src="/game.js?v=114x17" defer></script>
+  <script src="/stats.js?v=114x17" defer></script>
 </head>
 <body>
   <header>
@@ -41,6 +41,13 @@
           <caption>Artwork</caption>
           <thead><tr><th scope="col">Scene</th><th scope="col">Shown</th><th scope="col">Posts</th><th scope="col">Weight</th></tr></thead>
           <tbody id="art"></tbody>
+          <tfoot><tr><td colspan="4">
+            <div class="heading">
+              <button id="prevArt" type="button" aria-controls="art" aria-label="Previous scenes">←</button>
+              <span id="artPage" aria-live="polite"></span>
+              <button id="nextArt" type="button" aria-controls="art" aria-label="Next scenes">→</button>
+            </div>
+          </td></tr></tfoot>
         </table></div>
         <div>
           <div class="box"><table>

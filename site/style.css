@@ -25,3 +25,33 @@ dialog{font:16px/1.5 DM;background:var(--paper);color:var(--ink);width:min(520px
 @media(max-width:760px){.shell{width:min(91%,535px)}.nav{height:69px}.navtools{font-size:14px;gap:12px}h1{gap:2px}h1 span{font-size:31px;letter-spacing:-.5px;-webkit-text-stroke:1px var(--ink);text-shadow:1.5px 1.5px #ffda38,2.5px 2.5px var(--ink)}h1 img{width:49px}#sound,#reset{width:30px;height:30px}#sound i{width:17px;height:17px}.badge{padding:5px 10px;gap:4px}.arena{display:flex;flex-direction:column-reverse;gap:21px;padding:18px 0 24px}#play{gap:12px}.face{border-width:2px;border-radius:14px;box-shadow:3px 4px}.face canvas{border-radius:12px}.buttons{margin:3px 0 0;grid-template-columns:1fr 1fr 40px 40px;gap:9px}.raised{border-radius:10px;font-size:14px;min-height:41px;border-width:2px;padding:5px 3px;box-shadow:2px 3px var(--ink)}.dark{box-shadow:2px 3px #9f988a}.byline{min-height:19px}#sliders{padding:7px 0;grid-template-rows:repeat(5,61px)}.channel{grid-template-columns:41px 1fr;gap:11px}.channel i{width:39px}.channel label{font-size:16px}.channel output{font-size:14px}.channel label small{font-size:11px;display:inline}#shuffle{font-size:13px}.head>div{gap:16px}.meterSide{width:45%}.shop{padding:20px 0}.shop h2{font-size:22px}#about{font-size:12px;gap:4px}.actions{margin-top:14px}footer{flex-direction:column;text-align:center}dialog{padding:22px}#shared{margin:13px 0 -5px;font-size:14px}.arena:has(input:active) #play{z-index:1}}
 @media(max-width:390px){.navtools{gap:8px}.badge{font-size:13px;padding:5px 8px}.buttons{grid-template-columns:1fr 1fr 37px 37px;gap:7px}.raised{font-size:13px}#about{font-size:11px}.channel label small{display:none}h1 span{font-size:27px}.channel i{width:34px}.channel{gap:4px}.actions a{gap:8px;padding:10px}.actions em{font-size:13px}.shop h2{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.entry,.format{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-weight:720;font-size:14px}
+.quantity,#format{font:750 15px DM,Arial,sans-serif;color:var(--ink);background:#fffef8;border:1.6px solid var(--ink);border-radius:8px;min-height:30px;padding:3px 6px;text-align:center;line-height:1.1;cursor:pointer}
+input.quantity{cursor:text;font-variant-numeric:tabular-nums;min-width:41px;appearance:textfield;-moz-appearance:textfield}input.quantity::-webkit-inner-spin-button,input.quantity::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.quantity:focus,select:focus{outline:3px solid var(--blue);outline-offset:1px}.format{gap:5px;font-size:13px}#format{font-size:13px;width:143px;text-align:left}.byline{gap:7px}.deck img{height:auto;aspect-ratio:1.5;object-fit:cover}.deck button{align-self:start}#serial{font-size:13px}#dare{white-space:nowrap}.head{margin-bottom:4px}
+@media(max-width:1100px){.format>span{display:none}#serial{font-size:12px}#format{max-width:116px}.entry{font-size:13px}.channel label small{display:none}}
+@media(max-width:910px){#format{max-width:101px;font-size:12px;padding:2px}.byline{gap:3px}.entry{font-size:12px;gap:4px}.quantity{font-size:14px}#dare{font-size:12px}#serial{font-size:11px;letter-spacing:-.3px}}
+@media(max-width:760px){.quantity{font-size:16px}.entry{font-size:13px}#sliders{grid-template-rows:repeat(5,65px)}#serial{text-align:center}.byline{gap:6px}#format{font-size:12px;min-height:29px}#dare{font-size:11px}#dare svg{width:14px}#format{max-width:98px}.channel label{font-size:15px}}
+@media(max-width:370px){.byline{flex-wrap:wrap}#serial{order:3;width:100%}.entry{font-size:12px}.channel label{font-size:14px}.navtools{gap:6px}.navtools .badge{padding:4px 7px}}
+
+.deck button:enabled:hover img{border-color:var(--blue);box-shadow:2px 3px 0 var(--blue)}.deck button:enabled:focus-visible img{outline:3px solid var(--blue)}
+#flight{position:relative;isolation:isolate;aspect-ratio:1.5;background:#ffb477;border:3px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:5px 6px 0 var(--ink);cursor:pointer;touch-action:manipulation;user-select:none;container-type:inline-size}
+#pilot{position:absolute;width:100%;height:100%;inset:0}
+.flight-title,.tutorial,.dash,#paused,#popScore{position:absolute;pointer-events:none}
+.flight-title{top:3.6%;width:100%;text-align:center}
+.flight-title strong,#paused{display:block;color:#ffda38;font:8.35cqw/1.15 Anton,sans-serif;letter-spacing:-.065cqw;-webkit-text-stroke:.31cqw #171610;text-shadow:.48cqw .55cqw 0 #171610;transform:rotate(-2deg)}
+.flight-title span,.tutorial,.dash span{display:inline-block;font-size:2.65cqw;font-weight:850;border:2px solid var(--ink);padding:.6cqw 1.7cqw;background:#fff9e9;box-shadow:2px 2px var(--ink);border-radius:12px}
+.flight-title span{margin-top:1.2cqw;transform:rotate(-1deg)}
+.tutorial{bottom:3.25%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:2.45cqw}
+.dash{top:4%;width:94%;left:3%;justify-content:space-between;display:none}
+.dash span{font:3.65cqw/1.4 Anton;white-space:pre;border-radius:8px}
+#hud{color:#c3162e}#points{background:#ffda38}#popScore{left:47%;top:37%;opacity:0;font:6cqw/1 Anton;text-shadow:2px 2px var(--ink)}
+#paused{top:38%;left:0;width:100%;text-align:center}#paused,#flightActions,#flightLabel,#play:not([data-view=poster]) #fly{display:none}
+#play:is([data-view=run],[data-view=paused]) .flight-title,#play:not([data-view=poster]) :is(.buttons,#serial),#play[data-view=poster] #flightLabel{display:none}
+#play:is([data-view=run],[data-view=paused]) .dash,#play[data-view=paused] #paused,#play:not([data-view=poster]) #flightLabel{display:flex}
+#play[data-view=paused] #paused{justify-content:center}
+#play:not([data-view=poster]) #flightActions{margin-top:7px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#fly{white-space:nowrap;color:#1a43b7}#result{font-weight:800;text-align:center;color:#245534}
+#play[data-view=poster] .format>span{display:none}
+@media(max-width:930px){#play[data-view=poster] .byline{flex-wrap:wrap}#serial{width:100%;order:4;text-align:center}}
+@media(max-width:760px){#flight{border-width:2px;border-radius:14px;box-shadow:3px 4px var(--ink)}.tutorial,.flight-title span{font-size:3cqw}#play:not([data-view=poster]) #flightActions{margin-top:3px;gap:9px}#fly{font-size:12px}}

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), now=$('now'), next=$('next'), stage=$('stage');
 const fields=[
   ['Flights','plane','#65bafd',v=>v+' round trip'+(v===1?'':'s'),'per year'],
-  ['Driving','car','#ff9359',v=>(v*1000).toLocaleString('en-US')+' mi','gas car / year'],
+  ['Driving','car','#ff9359',v=>Math.round(v*1000).toLocaleString('en-US')+' mi','gas car / year'],
   ['Diet','meat','#ff707c',v=>DIET[v],''],
   ['Kids','kids','#be97ff',v=>v+' at home',''],
   ['Cooling Credits','snow','#52dcb2',v=>v+' · $'+v,'per year']
@@ -34,12 +34,27 @@ function openDialog(title,markup){
 }
 $('exit').onclick=()=>$('pop').close();
 $('pop').onclick=e=>{if(e.target===$('pop')&&!e.target.matches(':hover'))$('pop').close()};
-$('sliders').innerHTML=fields.map(([name,ic,color,fmt,unit],i)=>'<div class="channel" style="--fill:'+color+'"><i data-ico="'+ic+'"></i><div><div class="row"><label for="i'+i+'">'+name+'<small>'+unit+'</small></label><output for="i'+i+'" id="o'+i+'"></output></div><input id="i'+i+'" type="range" min="0" max="'+LIMITS[i]+'" step="1"></div></div>').join('');
+const factor=i=>i===1?1000:1;
+const normalMax=[20,30000,5,8,50],real=(i,x)=>Math.round(x*factor(i));
+function editor(i,name){
+ if(i===2)return '<select class="quantity" id="num2" aria-label="Choose diet">'+DIET.map((d,j)=>'<option value="'+j+'">'+d+'</option>').join('')+'</select>';
+ return '<span class="entry"><input class="quantity" id="num'+i+'" aria-label="'+name+' amount" type="number" inputmode="numeric" min="0" max="'+real(i,LIMITS[i])+'" step="1"><span id="o'+i+'"></span></span>';
+}
+$('sliders').innerHTML=fields.map(([name,ic,color,fmt,unit],i)=>'<div class="channel" style="--fill:'+color+'"><i data-ico="'+ic+'"></i><div><div class="row"><label for="i'+i+'">'+name+' <small>'+unit+'</small></label>'+editor(i,name)+'</div><input id="i'+i+'" type="range" aria-label="'+name+'" min="0" max="'+normalMax[i]+'" step="1"></div></div>').join('');
+$('format').innerHTML='<option value="-1">Surprise me</option><optgroup label="Original roasts">'+STYLE.map((s,i)=>(i===5?'</optgroup><optgroup label="Meme formats">':'')+'<option value="'+i+'">'+s[0].toUpperCase()+s.slice(1)+'</option>').join('')+'</optgroup>';
+$('format').onchange=()=>{changed();tick(370);roll(-1,1,false,false,current?.art)};
 document.querySelectorAll('[data-ico]').forEach(el=>el.innerHTML=icon(el.dataset.ico));soundState();
 function update(){
  fields.forEach((f,i)=>{
-  const slider=$('i'+i),label=f[3](mix[i]);slider.value=mix[i];slider.setAttribute('aria-valuetext',label);
-  slider.style.setProperty('--q',100*mix[i]/LIMITS[i]+'%');$('o'+i).textContent=label;
+  const slider=$('i'+i),num=$('num'+i),val=real(i,mix[i]);
+  if(!slider.matches(':active')||val>+slider.max)slider.max=val>normalMax[i]?Math.min(real(i,LIMITS[i]),Math.ceil(val/normalMax[i])*normalMax[i]):normalMax[i];
+  slider.value=val;slider.setAttribute('aria-valuetext',f[3](mix[i]));
+  slider.style.setProperty('--q',100*val/Number(slider.max)+'%');
+  if(num!==document.activeElement||i===2)num.value=val;
+  if(i!==2){
+   num.style.width=Math.max(3.3,String(val).length+2.5)+'ch';
+   $('o'+i).textContent=[val===1?'round trip':'round trips','mi','', 'at home','$'+val][i];
+  }
  });
  const {total}=footprint(mix);$('total').textContent=total.toFixed(1);
  $('meterbar').innerHTML=Array.from({length:23},(_,i)=>'<span style="background:'+(i<Math.round(total)?'hsl('+Math.max(3,145-i*8)+' 80% 50%)':'#dcd4af')+'"></span>').join('');
@@ -47,8 +62,8 @@ function update(){
 }
 function register(card){
  const first=!cards[card.art];cards[card.art]=card;save('cards',cards);
- const n=Object.keys(cards).length;$('count').textContent=n+'/8';
- if(first&&n>1&&!game&&$('quest').hidden){toast(n===8?'All 8 unlocked. You magnificent disaster.':'Unlocked '+ART[card.art]+' · '+n+'/8');tick(550,.12)}
+ const n=Object.keys(cards).length;$('count').textContent=n+'/'+ART.length;
+ if(first&&n>1&&!game&&$('quest').hidden){toast(n===ART.length?'All 114 unlocked. You magnificent disaster.':'Unlocked '+ART[card.art]+' · '+n+'/'+ART.length);tick(550,.12)}
 }
 async function print(c){
  const {indices,palette}=await renderCard(null,location.origin,c),image=new ImageData(768,512);
@@ -75,21 +90,29 @@ async function show(c,token,dir=0,preview=false){
  const label=c.top+' / '+c.bottom;
  now.setAttribute('aria-label',ART[c.art]+'. '+label);$('explain').textContent=label;
  $('serial').textContent=ART[c.art]+(preview?' · Printing…':c.number?' · #'+String(c.number).padStart(4,'0')+(c.ai?' · AI':''):' · Local preview');
- if(!preview){register(c);enable(true)}
+ if(!preview){register(c);enable(true);$('serial').title=STYLE[c.style]}
 }
 function changed(){
  if(!moved){moved=true;record('play');if(from){record('remix',from);$('shared').textContent='Your remix · Original footprint '+footprint(shared.mix).total.toFixed(1)+' t CO₂e';history.replaceState(null,'','/')}}
 }
-function roll(focus=-1,dir=0,invent=false,initial=false){
+function roll(focus=-1,dir=0,invent=false,initial=false,requested=-1,flight=null){
+ hideFlight();$('result').hidden=true;
  const token=++serial;clearTimeout(hold);enable(false);if(!dir||flip)resetFace();update();
  const seed=crypto.getRandomValues(new Uint32Array(1))[0];
  const config=draw(mix.slice(),focus,seed,rows,current?.art);
- if(initial&&seed%5!==0){config.art=0;config.style=seed%3===0?config.style:0}
+ const chosen=+$('format').value;
+ if(chosen>=0)config.style=chosen;
+ else if(initial){if(config.art<8)config.art+=8;if(seed%3)config.style=0}
+ if(current&&config.art===current.art)config.art=(config.art+8<ART.length?config.art+8:config.art-8);
+ if(requested>=0&&chances(mix)[BASE[requested]]){config.art=requested;if(chosen<0)config.style=0}
+ if(flight){config.flight=flight;config.style=0}
+ const lock=chosen>=0||!!flight;
+
  const quick=roast(config);
  const preview=show(quick,token,dir,true).catch(()=>{});
  const play=async()=>{
    if(token!==serial)return;
-   const result=await get('/api/deal',{...config,invent},invent?8000:4500).catch(()=>null);
+   const result=await get('/api/deal',{...config,invent:invent&&!lock,lock},invent?8000:4500).catch(()=>null);
    if(token!==serial)return;
    await preview;
    if(token!==serial)return;
@@ -116,19 +139,40 @@ stage.onpointermove=e=>{
 stage.onpointercancel=()=>resetFace();
 stage.onpointerup=e=>{if(!drag)return;const a=drag.angle;if(Math.abs(a)>12||performance.now()-drag.t<300)reroll(a>0?-1:1);else resetFace()};
 fields.forEach((_,i)=>{
- $('i'+i).oninput=e=>{changed();tick(200+Number(e.target.value)*10);mix[i]=Number(e.target.value);roll(i)};
- $('i'+i).onchange=()=>{if(game)scoreDare(i)};
+ const slider=$('i'+i),num=$('num'+i);
+ let before=mix[i],valid=before;
+ const write=n=>{changed();tick(210+Math.min(320,n*5));mix[i]=n/factor(i);roll(i)};
+ slider.oninput=e=>write(+e.target.value);
+ slider.onchange=()=>{if(game)scoreDare(i)};
+ num.onfocus=()=>{before=valid=mix[i];if(i!==2)num.select()};
+ num.oninput=()=>{
+  if(num.value===''||!Number.isInteger(+num.value)||+num.value<0||+num.value>real(i,LIMITS[i]))return;
+  valid=(+num.value)/factor(i);
+  if(mix[i]!==valid)write(+num.value);
+ };
+ num.onkeydown=e=>{if(e.key==='Enter')num.blur();if(e.key==='Escape'){num.value=real(i,before);if(mix[i]!==before)write(+num.value);num.blur()}};
+ num.onchange=()=>{if(i===2&&before!==mix[i]){if(game)scoreDare(i);before=mix[i]}};
+ num.onblur=()=>{
+  if(i===2)return;
+  if(!num.validity.valid||num.value===''){
+    const limit=real(i,LIMITS[i]);toast('Enter a whole number from 0 to '+limit.toLocaleString('en-US'));
+    if(mix[i]!==before)write(real(i,before));
+  }
+  num.value=real(i,mix[i]);update();if(game&&mix[i]!==before)scoreDare(i);
+ };
 });
+
 function setMix(m){changed();endDare();mix=m.slice();tick(270);roll(-1,1)}
-$('shuffle').onclick=()=>setMix(LIMITS.map(v=>Math.floor(Math.random()*(v+1))));
+$('shuffle').onclick=()=>setMix(normalMax.map((v,i)=>Math.floor(Math.random()*(v+1))/factor(i)));
 $('reset').onclick=()=>setMix(START);
 function replay(c){
- $('pop').close();changed();endDare();clearTimeout(hold);enable(false);resetFace();mix=c.mix.slice();update();show(c,++serial,1);
+ hideFlight();$('result').hidden=true;
+ $('pop').close();changed();endDare();clearTimeout(hold);enable(false);resetFace();mix=c.mix.slice();$('format').value=c.style;update();show(c,++serial,1);
 }
 $('collection').onclick=()=>{
- const hints=['Play with fire','Eat meat','Drive more','Take a flight','Have kids','Try going vegan','Buy cooling','Credits above tons'];
- openDialog('Your collection','<p>Find all eight alter egos. Tap an unlocked print to bring back your last roast.</p><div class="deck">'+ART.map((name,i)=>'<button data-card="'+i+'" '+(cards[i]?'':'disabled')+'><img src="/art/'+i+'.webp" alt="">'+(cards[i]?name:hints[i])+'</button>').join('')+'</div>');
- document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>replay(cards[el.dataset.card]));
+ const eligible=chances(mix),hints=['Play with fire','Eat meat','Drive more','Take a flight','Add kids','Try going vegan','Buy cooling','Credits above tons'];
+ openDialog('Your collection','<p>Tap a scene to use it with your mix. Checkmarks replay collected prints. Change your mix to unlock the gray ones.</p><div class="deck">'+ART.map((name,i)=>'<button data-card="'+i+'" '+(cards[i]||eligible[BASE[i]]?'':'disabled')+'><img loading="lazy" width="240" height="160" src="/art/'+i+'.webp" alt="">'+(cards[i]?'✓ '+name:eligible[BASE[i]]?name:hints[BASE[i]])+'</button>').join('')+'</div>');
+ document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>{const i=+el.dataset.card;if(cards[i])return replay(cards[i]);$('pop').close();changed();roll(-1,1,false,false,i)});
 };
 const dares=[
  ['Have your steak',[5,11,5,1,0],'Keep the heavy meat. Get below 7 t in two moves.',m=>m[2]===5&&footprint(m).total<7],
@@ -160,9 +204,9 @@ $('math').onclick=()=>{
  const {parts,total}=footprint(mix);
  openDialog('Do the math','<p>Rough annual estimate in metric tons of CO₂ equivalent for these choices. Excludes housing, purchases, services and most indirect emissions.</p><table>'+['Flights','Gas car','Your diet','Your share of kids’ food'].map((name,i)=>'<tr><td>'+name+'</td><td>'+parts[i].toFixed(2)+'</td></tr>').join('')+'<tr><td>Total</td><td>'+total.toFixed(2)+'</td></tr></table><p><b>Flights</b> assume 4,000 km per economy round trip at roughly 151 g per passenger-kilometer, including altitude effects. <a href="https://ourworldindata.org/grapher/carbon-footprint-travel-mode" target="_blank" rel="noreferrer">Travel data</a></p><p><b>Driving</b> uses <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noreferrer">400 g per gas car mile</a> at the tailpipe.</p><p><b>Diet</b> runs from 2.47 to 10.24 kg CO₂e per day in a <a href="https://ua.futurefood4climate.eu/wp-content/uploads/2023/09/s43016-023-00795-w.pdf#page=5" target="_blank" rel="noreferrer">UK study</a>. For each kid we assign 40% of your diet, assuming 80% portions and two adults splitting the bill. A game assumption for this year only.</p><p><b>'+mix[4]+' Cooling Credits</b> cost $'+mix[4]+' in this scenario. Make Sunsets estimates one gram of stratospheric SO₂ temporarily counteracts the warming from roughly one ton of CO₂ for one year. That estimate is uncertain and the CO₂ remains. Credits never reduce the total above.</p>');
 };
-$('about').onclick=()=>openDialog('Follow the money','<p>The creator co-founded <b>Make Sunsets</b>. Its $1 Cooling Credits fund stratospheric aerosol releases. Any cooling is temporary and uncertain, with potential environmental risks.</p><p><b>Charm Industrial</b> sells carbon removal via stored bio-oil. <b>Amtrak</b> sells train tickets. Compare routes and check current prices, fees and subscription terms on each site.</p><p>Adjusting a slider never makes a purchase.</p>');
+$('about').onclick=()=>openDialog('Follow the money','<p>The creator co-founded <b>Make Sunsets</b>. Its $1 Cooling Credits fund stratospheric aerosol releases. Any cooling is temporary and uncertain, with potential environmental risks.</p><p><b>One Tree Planted</b> accepts donations to restore forests where they’re needed most. <b>Amtrak</b> sells train tickets. Compare routes and check current prices, fees and subscription terms on each site.</p><p>Adjusting a slider never makes a purchase.</p>');
 $('help').onclick=()=>{
- openDialog('Be Cooler','<p>Dial in your annual habits. The planet will take it personally. Swipe the 3D reel or hit <b>Roast again</b> for another punchline. Collect all eight characters or take a two-move dare.</p><p>Save the image, copy a replay link, or send the meme to X. A shared link reveals your slider choices. Opening a draft never posts for you.</p><p>We remix eight original illustrations with new inks and effects. Fresh captions come from a joke generator and optional AI rerolls. Verified X posts and the visits and remixes they bring influence future picks. Newcomers still get airtime.</p><small>We save anonymous browser IDs, generated cards with their inputs, share events and submitted public post IDs. A link holder can view its card. No X credentials required.</small><button class="raised yellow" id="more">See the math</button><a href="/stats">Share stats ↗</a>');
+ openDialog('Be Cooler','<p>Press <b>Play 3D</b> and survive 30 seconds in a balloon. Tap a lane or use the arrow keys to catch ice and dodge your vices. Three hits and you’re toast. Your score becomes a meme. Press <b>Roast me</b> to skip the flight. Drag the sliders or type in your annual habits. Choose a meme format to keep it on every spin. The planet will take it personally. Swipe the 3D reel or hit <b>Roast again</b> for another punchline. Collect all 114 scenes or take a two-move dare.</p><p>Save the image, copy a replay link, or send the meme to X. A shared link reveals your slider choices. Opening a draft never posts for you.</p><p>We remix 114 original illustrations with new inks and effects. Fresh captions come from a joke generator and optional AI rerolls. Verified X posts and the visits and remixes they bring influence future picks. Newcomers still get airtime.</p><small>We save anonymous browser IDs, generated cards with their inputs, share events and submitted public post IDs. A link holder can view its card. No X credentials required.</small><button class="raised yellow" id="more">See the math</button><a href="/stats">Share stats ↗</a>');
  $('more').onclick=$('math').onclick;const last=read('last',null);if(last){const again=document.createElement('button');again.className='raised';again.textContent='Verify my last X post';again.onclick=()=>confirmShare(last);$('body').appendChild(again)}
 };
 function requireCard(){if(current?.code)return true;toast('This print is offline. Download it or roll again.');return false}
@@ -193,7 +237,7 @@ $('twitter').onclick=()=>{
  record('draft',id,{art:current.art,style:current.style});confirmShare(id);
 };
 async function init(){
- update();soundState();$('count').textContent=Object.keys(cards).length+'/8';
+ update();soundState();$('count').textContent=Object.keys(cards).length+'/'+ART.length;
  const loadTaste=()=>get('/api/taste').then(v=>{rows=v.rows}).catch(()=>{});
  const loaded=loadTaste();setInterval(()=>{if(!document.hidden)loadTaste()},90000);
  if(shared){
@@ -201,6 +245,6 @@ async function init(){
    enable(false);await show(shared,++serial);
    const seen=()=>{if(!document.hidden){record('visit',from);document.removeEventListener('visibilitychange',seen)}};
    setTimeout(()=>{document.addEventListener('visibilitychange',seen);seen()},1200);
- }else{await Promise.race([loaded,new Promise(r=>setTimeout(r,220))]);if(!serial)roll(-1,0,false,true)}
+ }else await loaded;
 }
 init();

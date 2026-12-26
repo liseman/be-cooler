@@ -11,7 +11,7 @@ let reads=0;
 async function fakeFetch(req){
   const url=new URL(req.url);
   assert.equal(url.origin,origin);
-  assert.match(url.pathname,/^\/og\/(?:anton|[0-7])\.bin$/);
+  assert.match(url.pathname,/^\/og\/(?:anton|[0-9]|[1-9][0-9]|10[0-9]|11[0-3])\.bin$/);
   const key=path.join(__dirname,'site',url.pathname);
   if(!assets.has(key)) assets.set(key,fs.readFileSync(key));
   reads++;
@@ -30,7 +30,7 @@ const {socialPNG,renderCard}=Function('fetch','paintEdition',code+'\nreturn {soc
     }
   });
 
-async function verify(card){
+async function verify(card,scenes){
   const result=await socialPNG(env,origin,card);
   assert.equal(result.status,200);
   assert.equal(result.headers.get('Content-Type'),'image/png');
@@ -68,6 +68,7 @@ async function verify(card){
   assert.equal(info.width,1024);
   assert.equal(info.height,512);
   assert.equal(info.channels,3);
+  if(scenes) scenes.add(z.crc32(data));
   const p=3*(256*1024+512);
   if(card.tint) assert.deepEqual(Array.from(data.subarray(p,p+3)),[19,211,120]);
   return png;
@@ -83,11 +84,19 @@ async function verify(card){
   const before=reads;
   await renderCard(null,origin,card);
   assert.equal(reads,before,'In-browser cache did not reuse the assets');
-  for(let art=1;art<8;art++) await verify({art,top:'ME DRIVING 106 MILES TO MEET MY FAMILY',
-    bottom:'A $400 MEAL? STILL CHEAPER THAN FLYING!',tint:true});
-  for(const art of [-1,8,3.2,'../private',null]) {
+  const scenes=new Set();
+  for(let art=0;art<114;art++) {
+    // Identical captions and overlay make duplicate scenes visible to the test.
+    await verify({art,top:'ME DRIVING 106 MILES TO MEET MY FAMILY',
+      bottom:'A $400 MEAL? STILL CHEAPER THAN FLYING!',tint:true},scenes);
+  }
+  assert.equal(scenes.size,114,'Each artwork ID must map to a distinct scene');
+  const after=reads;
+  await renderCard(null,origin,card);
+  assert.equal(reads,after+1,'Oldest artwork was evicted but the frequently used font should remain');
+  for(const art of [-1,114,3.2,'../private',null]) {
     await assert.rejects(socialPNG(env,origin,{...card,art}),RangeError);
   }
   await assert.rejects(socialPNG({ASSETS:{fetch:()=>new Response(null,{status:404})}},origin,card),/Missing card asset/);
-  console.log('Verified 8 scenes, both captions, PNG checksums, browser/Worker parity, overlays, caching, and rejected invalid inputs.');
+  console.log('Verified 114 distinct scenes, both captions, PNG checksums, browser/Worker parity, overlays, caching, and rejected invalid inputs.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

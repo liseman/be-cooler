@@ -14,13 +14,15 @@ async function invent(env,config){
   // The model only sees enumerated choices. No form text or identifiers.
   const ticket=await env.DB.prepare("INSERT INTO inference VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET n=n+1 WHERE n<450 RETURNING n").first();
   if(!ticket)return;
-  const prompt="Write ONE viciously funny first-person meme roasting my own climate hypocrisy. Two short lines ONLY separated by a pipe |, each 32 characters max. Dry, surprising punchline. No hashtags, labels, moralizing, punching down, hate, sex, URLs, or newlines. Example: GAVE UP PLASTIC STRAWS|FLEW TO BALI TO THANK A TURTLE. Use a different joke. Use "+STYLE[style]+". Picture: "+ART[art]+". Use one or two of these annual facts: "+f+" round trip flights, "+m*1000+" gas miles, "+DIET[d]+" diet, "+k+" kids, $"+c+" on cooling balloons (not removal).";
-  const out=await env.AI.run('@cf/mistralai/mistral-small-3.1-24b-instruct',{messages:[{role:'user',content:prompt}],max_tokens:70,temperature:.94});
+  const prompt="Write one two-line meme in English. Roast my own climate hypocrisy. Setup in line 1, an unexpected specific punchline in line 2. No labels or explanation. Return only SETUP|PUNCHLINE, max 32 characters per line. No invented figures, slurs, hashtags or links. Be blunt and funny, not preachy. Style: "+STYLE[style]+". Image: "+ART[art]+". Use one fact from my year: "+f+" round trip flights, "+Math.round(m*1000)+" gas miles, "+DIET[d]+" diet, "+k+" kids, $"+c+" on cooling balloons.";
+  const out=await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast',{messages:[{role:'user',content:prompt}],max_tokens:64,temperature:.74});
   let r=out.response||out.choices?.[0]?.message?.content||'';
   if(typeof r!=='string')return;
   r=r.replace(/^(?:TOP|BOTTOM)(?: TEXT| LINE)?:\s*/gim,'').replace(/[.]{3}|…/g,'..').replace(/[:;]/g,',').trim();
   let lines=String(r).toUpperCase().replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/[“”"*]/g,'').trim().split(/\s*\|\s*|\n+/).map(s=>s.trim());
   if(lines.length!==2||lines.some(s=>!/^[A-Z0-9 ',.!?$%&+()-]{4,39}$/.test(s))||lines[0]===lines[1])return;
+  if((lines.join(' ').match(/\$[\d,.]+/g)||[]).some(value=>Number(value.slice(1).replaceAll(',',''))!==c))return;
+  if(/\b(THOUSANDS|MILLIONS|PUNCHLINE|SETUP|AS AN AI)\b/.test(lines.join(' ')))return;
   return {...config,top:lines[0],bottom:lines[1],ai:true};
 }
 async function deal(req,env){
@@ -29,18 +31,23 @@ async function deal(req,env){
   const raw=await req.text();if(raw.length>1000)return bcJSON({},413);let v;try{v=JSON.parse(raw)}catch{return bcJSON({},400)}
   if(!v||!validMix(v.mix)||!Number.isInteger(v.art)||!ART[v.art]||!Number.isInteger(v.style)||!STYLE[v.style]||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295)return bcJSON({error:'Invalid roll'},400);
   const {mix,seed,style,art}=v, config={mix,seed,style,art};
+  if(v.flight!==undefined){
+    const score=v.flight?.score,survived=v.flight?.survived;
+    if(!Number.isInteger(score)||score<0||score>6000||score%20!==0||typeof survived!=='boolean')return bcJSON({error:'Invalid flight'},400);
+    config.flight={score,survived};
+  }
   const db=env.DB;
   await ensureDeck(db);
   let ai=null, timer;
-  if(v.invent===true){
+  if(v.invent===true&&!config.flight&&!v.lock&&style<5){
     try{ai=await Promise.race([invent(env,config),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5500)})])}
     catch{ai=null}finally{clearTimeout(timer)}
   }
   const code=crypto.randomUUID().replaceAll('-','').slice(0,20);
   const skip=new Set();
   for(let i=0;i<14;i++){
-    const r=(i===0&&ai)||roast({...config,style:i<3?style:(style+i)%5},i);
-    if(i===13)r.bottom='EXHIBIT '+code.slice(0,10).toUpperCase()+' IN MY DEFENSE';
+    const r=(i===0&&ai)||roast({...config,style:v.lock||style>=5||i<3?style:(style+i)%5},i);
+    if(i===13)r.bottom=r.bottom.slice(0,34).trim()+' #'+code.slice(0,9).toUpperCase();
     const key=(r.top+'|'+r.bottom).replace(/[^A-Z0-9|]/g,'');
     if(skip.has(key))continue;
     skip.add(key);

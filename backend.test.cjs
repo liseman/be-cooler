@@ -136,14 +136,13 @@ test("register returns one unique edition per browser, including players registe
   assert.doesNotMatch(JSON.stringify(await stats()), /edition|aaaabbbbccccdddd/);
 });
 
-test("all 40 variants are available, repeated views accumulate, visits never inflate drafts", async t => {
+test("114 scenes × 17 styles return only observed combinations, visits never inflate drafts", async t => {
   const { send, event, stats, x, reload } = setup(t);
-  const variant = { art: 7, style: 4 }, first = { art: 0, style: 0 };
+  const variant = { art: 113, style: 16 }, first = { art: 0, style: 0 };
   const record = (type, pair, id = link, status = 200) => event(type, owner, id, status, undefined, pair);
   const initial = await send("taste");
-  assert.equal(initial.rows.length, 40);
-  assert.deepEqual(initial.rows.map(row => row.art*5 + row.style), Array.from({ length: 40 }, (_,i) => i));
-  for (const pair of [undefined, { art: 0 }, { art: 8, style: 0 }, { art: 0, style: 5 },
+  assert.deepEqual(initial.rows, []);
+  for (const pair of [undefined, { art: 0 }, { art: 114, style: 0 }, { art: 0, style: 17 },
     { art: 0.5, style: 0 }, { art: "0", style: 0 }, { art: 0, style: -1 }]) await record("show", pair, link, 400);
   await record("draft", { art: -1, style: 0 }, link, 400);
   await record("copy", { art: 0, style: "1" }, link, 400);
@@ -163,10 +162,44 @@ test("all 40 variants are available, repeated views accumulate, visits never inf
   reload();
   const { rows } = await send("taste");
   assert.deepEqual(rows[0], { ...first, shows: 1, drafts: 0, verified: 0, reported: 0, visits: 1, remixes: 0 });
-  assert.deepEqual(rows[39], { ...variant, shows: 2, drafts: 1, verified: 1, reported: 1, visits: 2, remixes: 1 });
-  assert.deepEqual(rows.slice(1,39), initial.rows.slice(1,39));
-  assert.equal((await stats(link)).shares[0].art, 7);
-  assert.equal((await stats(link)).shares[0].style, 4);
+  assert.deepEqual(rows[1], { ...variant, shows: 2, drafts: 1, verified: 1, reported: 1, visits: 2, remixes: 1 });
+  assert.equal(rows.length, 2);
+  assert.equal((await stats(link)).shares[0].art, 113);
+  assert.equal((await stats(link)).shares[0].style, 16);
+});
+
+test("original artwork counts survive alongside new illustrations with the same caption style", async t => {
+  const { send, sqlite, event, reload } = setup(t);
+  await send("taste");
+  sqlite.exec("INSERT INTO bc_shown VALUES(7,4,12)");
+  sqlite.prepare("INSERT INTO bc_shares(id,owner,draft,art,style) VALUES (?,?,1,7,4)").run(link,owner);
+  reload();
+  for (const art of [8,23,24,113]) await event("show", visitor, undefined, 200, undefined, {art,style:4});
+  await event("copy", visitor, second, 200, undefined, {art:8,style:4});
+  await event("visit", other, second);
+  const { rows } = await send("taste");
+  assert.deepEqual(rows[0], {art:7,style:4,shows:12,drafts:1,reported:0,verified:0,visits:0,remixes:0});
+  assert.deepEqual(rows[1], {art:8,style:4,shows:1,drafts:0,reported:0,verified:0,visits:1,remixes:0});
+  assert.equal(rows.reduce((sum,r) => sum+r.shows,0),16);
+});
+
+test("sparse ranking preserves style IDs, includes drafts and visits without displays, and scales to all 1938 pairs", async t => {
+  const { event, send, sqlite } = setup(t);
+  await event("copy", owner, second, 200, undefined, {art:3,style:16});
+  await event("draft", owner, link, 200, undefined, {art:4,style:0});
+  assert.deepEqual((await send("taste")).rows, [
+    {art:4,style:0,shows:0,drafts:1,reported:0,verified:0,visits:0,remixes:0}
+  ]);
+  await event("visit", visitor, second);
+  await event("show", visitor, undefined, 200, undefined, {art:3,style:5});
+  const {rows} = await send("taste");
+  assert.deepEqual(rows.map(r => [r.art,r.style]), [[3,5],[3,16],[4,0]]);
+  assert.equal(rows[1].visits, 1);
+  const add = sqlite.prepare("INSERT OR IGNORE INTO bc_shown VALUES(?,?,1)");
+  for (let art=113; art>=0; art--) for (let style=16; style>=0; style--) add.run(art,style);
+  const all = (await send("taste")).rows;
+  assert.equal(all.length, 1938);
+  assert.ok(all.every((r,i) => r.art*17+r.style===i && r.shows===1));
 });
 
 test("older D1 databases retain players and existing shares without guessing their variants", async t => {

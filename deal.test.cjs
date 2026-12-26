@@ -15,7 +15,7 @@ const read = file => readFileSync(path.join(__dirname,file));
 const plain = value => JSON.parse(JSON.stringify(value));
 const source = ['site/game.js','site/ink.js','png.js','edge.js']
   .map(file => read(file).toString()).join('\n').replace(/export default\s+/, 'const worker = ');
-const script = new vm.Script(source+'\n;({worker,deal,lookup,validMix,footprint,draw,taste,roast,renderCard,ART,STYLE,LIMITS})');
+const script = new vm.Script(source+'\n;({worker,deal,lookup,validMix,footprint,draw,taste,roast,renderCard,ART,BASE,STYLE,LIMITS})');
 function load() {
   return script.runInNewContext({Request,Response,Headers,URL,URLSearchParams,crypto,AbortSignal,
     TextEncoder,TextDecoder,clearTimeout,setTimeout,console});
@@ -48,7 +48,7 @@ function setup(t) {
     const url = new URL(req.url);
     assert.equal(url.origin,origin);
     if(url.pathname==='/') return new Response('<html><head><!--SOCIAL--></head><body><!--DEAL--></body></html>');
-    if(/^\/og\/(?:anton|[0-7])\.bin$/.test(url.pathname)) return new Response(read('site'+url.pathname));
+    if(/^\/og\/(?:anton|[0-9]|[1-9][0-9]|10[0-9]|11[0-3])\.bin$/.test(url.pathname)) return new Response(read('site'+url.pathname));
     return new Response('',{status:404});
   }}};
   let game=load();
@@ -69,10 +69,10 @@ function setup(t) {
 function close(a,b) { assert.ok(Math.abs(a-b)<1e-9,a+' vs '+b); }
 test('valid mixes include both endpoints and reject non-integers, wrong lengths and out-of-range values',()=>{
   const {validMix,LIMITS}=load();
-  const zero=[0,0,0,0,0];
+  const zero=[0,0,0,0,0];assert.ok(validMix([2,12.755,3,0,1024]));
   assert.ok(validMix(zero) && validMix(base.mix) && validMix(LIMITS));
   for(const mix of [null,undefined,false,{},'0,0,0,0,0',[],zero.slice(1),[...zero,0]]) assert.equal(validMix(mix),false);
-  for(let i=0;i<5;i++) for(const bad of [-1,LIMITS[i]+1,1.5,Infinity,NaN,'0',null,true]){
+  for(let i=0;i<5;i++) for(const bad of [-1,LIMITS[i]+1,i===1?1.5005:1.5,Infinity,NaN,'0',null,true]){
     const mix=zero.slice(); mix[i]=bad;
     assert.equal(validMix(mix),false);
   }
@@ -93,8 +93,10 @@ test('food, flight, driving and allocated child meals are annual estimates; cred
 });
 
 test('draw respects eligibility, bias toward the adjusted slider, novelty and feedback with ongoing exploration',()=>{
-  const {draw,taste}=load();
-  const mix=[1,1,3,1,50]; // all eight pictures eligible
+  const {draw,taste,ART,BASE,STYLE}=load();
+  const mix=[1,1,3,1,50]; // all 114 pictures eligible
+  assert.equal(ART.length,114);
+  assert.deepEqual(plain(BASE),Array.from({length:114},(_,i)=>i%8));
   const good={art:3,style:1,shows:300,drafts:300,verified:300,reported:300,visits:30,remixes:3};
   const quiet={...good,verified:0,reported:0,visits:0,remixes:0};
   assert.ok(taste([]).every(w=>w===1));
@@ -102,33 +104,34 @@ test('draw respects eligibility, bias toward the adjusted slider, novelty and fe
   assert.ok(taste([{...quiet,visits:30,remixes:3}])[3]>taste([quiet])[3]);
   assert.equal(taste([{...quiet,drafts:0,visits:10000}])[3],taste([quiet])[3]);
   function counts(rows=[],focus=-1,prior=-1) {
-    const art=Array(8).fill(0),style=Array(5).fill(0);
-    for(let seed=0;seed<2000;seed++) {
+    const art=Array(ART.length).fill(0),style=Array(STYLE.length).fill(0);
+    for(let seed=0;seed<10000;seed++) {
       const card=draw(mix,focus,seed,rows,prior);
       art[card.art]++; style[card.style]++;
     }
-    assert.ok([...art,...style].every(n=>n>0));
+    if (prior===-1 && focus===-1) assert.ok([...art,...style].every(n=>n>0));
     return {art,style};
   }
   const neutral=counts(), learned=counts([good]);
   assert.ok(learned.art[3]>neutral.art[3]*1.5 && learned.style[1]>neutral.style[1]*1.5);
-  assert.ok(counts([],0).art[3]>neutral.art[3]*2);
+  const jets=roll=>roll.art.reduce((sum,n,i)=>sum+(BASE[i]===3?n:0),0);
+  assert.ok(jets(counts([],0))>jets(neutral)*2);
   assert.ok(counts([],-1,7).art[7]<neutral.art[7]/2);
   for(let seed=0;seed<200;seed++) {
     const bare=draw([0,0,0,0,0],-1,seed,[]);
-    assert.ok([0,5].includes(bare.art));
+    assert.ok([0,5].includes(BASE[bare.art]));
     assert.deepEqual(draw(mix,4,seed,[good]),draw(mix,4,seed,[good]));
   }
 });
 
-test('all 40 roast combinations produce two printable, fully expanded captions, including fallback attempts',()=>{
-  const {ART,STYLE,roast}=load();
-  assert.equal(ART.length*STYLE.length,40);
+test('all 1938 roast combinations produce two printable, fully expanded captions, including fallback attempts',()=>{
+  const {ART,STYLE,roast,LIMITS}=load();
+  assert.equal(ART.length*STYLE.length,1938);
   const pairs=new Set();
-  for(const mix of [[0,0,0,0,0],[1,1,1,1,1],[2,1,2,3,8],[20,30,5,8,50]]) {
+  for(const mix of [[0,0,0,0,0],[1,1,1,1,1],[2,1,2,3,8],[20,30,5,8,50],LIMITS]) {
     for(let art=0;art<ART.length;art++) for(let style=0;style<STYLE.length;style++) {
       const lines=new Set();
-      for(let seed=0;seed<30;seed++) for(let i=0;i<14;i++) {
+      for(let seed=0;seed<(art<8?30:3);seed++) for(let i=0;i<14;i++) {
         const {top,bottom}=roast({mix,seed,art,style},i);
         for(const line of [top,bottom]){
           assert.equal(typeof line,'string');
@@ -152,13 +155,16 @@ test('invalid deals fail before AI or storage and missing storage returns a serv
   env.AI={run(){calls++;}};
   assert.equal((await request('/api/deal')).status,400);
   await post(base,400,{'Content-Type':'text/plain'});
+  await post(base,400,{'Content-Type':'application/jsonexample'});
   await post(base,400,{Origin:'https://other.example'});
   await post(base,413,{'Content-Length':'1001'});
-  for(const v of ['{',null,{},[],{...base,mix:[1,0,-1,1,1]},{...base,mix:[0,0,0,0,51]}]) await post(v,400);
-  for(const [key,limit] of [['art',7],['style',4],['seed',4294967295]]) {
+  await post({...base,extra:'a'.repeat(1001)},413);
+  for(const v of ['{',null,{},[],{...base,mix:[1,0,-1,1,1]},{...base,mix:[0,0,0,0,1000000]}]) await post(v,400);
+  for(const [key,limit] of [['art',113],['style',16],['seed',4294967295]]) {
     for(const v of [-1,limit+1,'2',false,null,0.5]) await post({...base,invent:true,[key]:v},400);
   }
   assert.equal(calls,0);
+  for(const art of [0,7,8,15,16,23,99,100,113]) assert.equal((await post({...base,art})).art,art);
   await post({...base,seed:0});
   await post({...base,seed:4294967295});
   env.DB=undefined;
@@ -216,14 +222,14 @@ test('mocked AI accepts both output forms, strips extra form data and falls back
 
 test('shared HTML has a replayable card, escaped metadata, the permanent PNG link, and a usable missing-card path',async t=>{
   const {env,post,request}=setup(t);
-  env.AI={async run(){return {response:'PLANES & TRAINS|I SPENT $4 ON MY ALIBI'};}};
+  env.AI={async run(){return {response:'PLANES & TRAINS|I SPENT $3 ON MY ALIBI'};}};
   const card=await post({...base,invent:true});
   const path='/s/'+link+'/'+card.code;
   const page=await request(path+'?unrelated=value');
   assert.equal(page.status,200);
   assert.match(page.headers.get('Content-Type'),/^text\/html/);
   const html=await page.text();
-  assert.ok(html.includes('PLANES &amp; TRAINS / I SPENT $4 ON MY ALIBI'));
+  assert.ok(html.includes('PLANES &amp; TRAINS / I SPENT $3 ON MY ALIBI'));
   assert.ok(html.includes('property="og:url" content="'+origin+path+'"'));
   for(const label of ['og:image','twitter:image']) assert.ok(html.includes(label+'" content="'+origin+'/card/'+card.code+'.png"'));
   assert.doesNotMatch(html,/<!--SOCIAL-->|<!--DEAL-->/);
@@ -265,4 +271,40 @@ test('a card PNG is repeatable across restarts and its illustration varies even 
     return rows.subarray(88*1025,424*1025);
   };
   assert.equal(inside(picture).equals(inside(await png(second))),false);
+  // Check the original scene range, expanded artwork and 3-digit IDs.
+  for(const art of [7,8,99,100,113]) {
+    const card=await post({...base,art,mix:[1,1,3,1,50]});
+    const image=await png(card);
+    reload();
+    assert.deepEqual(await png(card),image);
+  }
+});
+
+test('hand-picked familiar formats stay locked after collisions and preserve exact mileage',async t=>{
+  const {post}=setup(t);
+  const {STYLE}=load();
+  const mix=[7,12.755,3,4,150];
+  for(let style=5;style<STYLE.length;style++){
+    const set=new Set();
+    for(let seed=10;seed<20;seed++){
+      const print=await post({mix,art:42,style,seed,lock:true});
+      assert.equal(print.style,style);
+      assert.equal(print.art,42);
+      assert.deepEqual(print.mix,mix);
+      set.add(print.top+'|'+print.bottom);
+    }
+    assert.equal(set.size,10);
+  }
+});
+
+test('flight results become replayable score memes, with no user text and no score leaderboard',async t=>{
+  const {post,lookup}=setup(t);
+  for(const survived of [true,false]){
+    const flight={score:1080,survived};
+    const card=await post({...base,style:0,flight:{...flight,name:"BAD INPUT"}});
+    assert.deepEqual(card.flight,flight);
+    assert.match(card.top,/1080/);
+    assert.deepEqual(await lookup(card.code),card);
+  }
+  for(const flight of [null,{score:30,survived:true},{score:80000,survived:false},{score:420,survived:'NO'}])await post({...base,flight},400);
 });

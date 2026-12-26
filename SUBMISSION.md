@@ -1,15 +1,19 @@
 # Be Cooler
 
-You went vegan. You fly to Bali four times a year. Good news for the cow. Bad news for the turtle.
+“I finally got a carpool going. I had to breed the whole thing.”
 
-Dial in your real life or invent a worse one. Spin a 3D meme reel, unlock eight increasingly smug versions of Earth and try to get under a carbon budget in two moves without giving up the one thing you love. Share your roast and see who can beat it.
+Can you survive 30 seconds of your own bullshit? Fly a balloon through a 3D obstacle course made of your bad habits. Dodge jets, burgers and SUVs. Catch ice. Three strikes and you get roasted. Win and you get roasted anyway.
+
+Enter your flights, miles driven, kids and Cooling Credits. Pick a diet. Spin to unlock 114 scenes, from a private-jet Chihuahua to a vegan vampire. Try 17 caption styles, including 12 meme formats like “This is fine” and “Change my mind.”
+
+Keep the steak. Get under seven tons in two moves. Post your worst result on X and dare a friend to beat it.
 
 ## How it was made
 
-Codex built the game, meme composer, animated 3D reel, sound effects, replay links and share dashboard. Eight original AI illustrations get a different ink treatment on each print. A server reserves distinct captions and the browser and social preview share a pixel renderer. Verified X posts and the visits and remixes they attract influence future rolls.
+Codex built the WebGL flight game, low-poly models, 3D reel, sound effects, meme renderer and replay links. We made eight AI illustrations of Earth and 106 more with other characters. A joke generator and optional Llama 3.3 rerolls create distinct caption pairs. Verified public posts, visits and remixes influence future spins.
 
 ## Creative prompt, condensed
 
-Make a game called Be Cooler about personal footprints. Adjust flights, driving, diet, kids and Cooling Credits. Dynamically roast the player with an original meme. Make it edgy, politically incorrect and interesting. Above all, don't be boring. Give each player a distinct result, learn which styles get shared and draw other players in, and link to actions people can buy.
+Turn my footprint into a meme I’d actually post. Make it personal, a little filthy and different every time. Learn which jokes get shared and which ones bring friends back to play.
 
-I co-founded Make Sunsets. Cooling Credits are a separate, temporary cooling scenario in the game.
+I co-founded Make Sunsets. The game links to our Cooling Credits, One Tree Planted and Amtrak. Credits never erase emissions in the game.

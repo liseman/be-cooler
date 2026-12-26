@@ -16,10 +16,10 @@ meat:'<path d="M18 25C29 5 54 3 59 24c7 23-24 28-39 31C0 61-3 40 18 25Z" fill="#
 kids:'<path d="M9 30q0-19 23-19t23 19c9-4 10 11 0 11-5 21-41 21-46 0-9 1-9-14 0-11Z" fill="#e1c0ff"/><path d="M32 19c-7 1-9-7-1-13q8 2 6 7M22 31v3m20-3v3m-16 8q6 6 12 0"/>',
 snow:'<path stroke-width="7" d="M32 5v54M8 18l48 28M8 46l48-28M24 9l8 8 8-8M24 55l8-8 8 8M8 27l11-2-3-11m40 13-11-2 3-11M8 37l11 2-3 11m40-13-11 2 3 11"/><path stroke-width="3.1" stroke="#62e1c6" d="M32 5v54M8 18l48 28M8 46l48-28M24 9l8 8 8-8M24 55l8-8 8 8M8 27l11-2-3-11m40 13-11-2 3-11M8 37l11 2-3 11m40-13-11 2 3 11"/>',
 balloon:'<path d="M29 40 31 49h6l3-11M5 20h5m-3-3v6m42 15h8m-4-4v8"/><path fill="#fffdf1" d="M16 19a18 18 0 0 1 36 0c0 12-12 24-18 24S16 31 16 19Z"/><path d="M33 4q-16 11 1 38Q50 15 33 4" fill="#ff975e"/><path d="M27 49h14l-2 11h-9Z" fill="#ffa339"/>',
-barrel:'<path d="M7 17v31c0 11 49 11 49 0V17Z" fill="#98c751"/><ellipse cx="31.5" cy="17" rx="24.5" ry="8" fill="#eeffc7"/><path d="M5 29q25 12 53 0M5 42q25 12 53 0"/><circle cx="42" cy="17" r="3" fill="white"/>',
+tree:'<path d="M26 42v17h12V42" fill="#bd783b"/><path d="M32 3 14 24h8L9 38h9L6 51h52L46 38h9L42 24h8Z" fill="#6ec958"/><path d="m20 38 11-3m2-10-7 2m8 16 10 2" fill="none"/>',
 train:'<path d="M20 45 8 59m36-14 12 14m-40-5h32"/><rect x="10" y="5" rx="10" width="44" height="43" fill="#ff8861"/><path d="M16 17h32v13H16z" fill="#dbf7ff"/><path d="M32 17v13M26 11h12m-20 28h4m20 0h4"/>'
 };
 function icon(name){
- const large=['plane','car','meat','kids','snow','balloon','barrel','train'].includes(name);
+ const large=['plane','car','meat','kids','snow','balloon','tree','train'].includes(name);
  return '<svg aria-hidden="true" viewBox="0 0 '+(large?'64 64':'24 24')+'" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+(large?'3.3':'2.1')+'" fill="none">'+glyphs[name]+'</svg>';
 }

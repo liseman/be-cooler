@@ -12,9 +12,10 @@
   const index = (n, labels) => count(n) && n < labels.length;
   const artImage = i => {
     const image = node('img');
-    image.src = '/art/' + i + '.webp';
     image.alt = '';
     image.loading = 'lazy';
+    image.decoding = 'async';
+    image.src = '/art/' + i + '.webp';
     return image;
   };
   function line(parent, label, ...values) {
@@ -43,20 +44,26 @@
       fmt(s.copyLinks)+' copied links', fmt(s.visitors)+' distinct visitors'].join('   ·   ');
     el('totals').hidden = false;
   }
+  let artStart = 0;
   function rankings(rows) {
-    if (!Array.isArray(rows) || rows.length !== ART.length*STYLE.length || rows.some(r =>
-      !index(r.art, ART) || !index(r.style, STYLE) ||
-      ![r.shows,r.drafts,r.reported,r.verified,r.visits,r.remixes].every(count))) throw Error();
+    if (!Array.isArray(rows) || rows.length > ART.length*STYLE.length) throw Error();
+    const make = (label,i) => ({i,label,n:0,posts:0});
+    const scenes = ART.map(make), styles = STYLE.map(make);
+    for (const r of rows) {
+      if (!index(r.art, ART) || !index(r.style, STYLE) ||
+          ![r.shows,r.drafts,r.reported,r.verified,r.visits,r.remixes].every(count)) throw Error();
+      for (const entry of [scenes[r.art],styles[r.style]]) {
+        entry.n += r.shows;
+        entry.posts += r.verified;
+      }
+    }
     const weights = taste(rows);
-    for (const [group,labels,start] of [['art',ART,0],['style',STYLE,ART.length]]) {
-      const entries = labels.map((label,i) => {
-        const matches = rows.filter(r => r[group] === i);
-        const sum = k => matches.reduce((a,r) => a+r[k],0);
-        return { i, label, n: sum('shows'), posts: sum('verified'), w: weights[start+i] };
-      }).sort((a,b) => +(b.n>0) - +(a.n>0) || b.w-a.w || b.n-a.n);
+    [...scenes,...styles].forEach((entry,i) => entry.w = weights[i]);
+    for (const entries of [scenes,styles]) entries.sort((a,b) => +(b.n>0) - +(a.n>0) || b.w-a.w || b.n-a.n);
+    function render(group,entries,start,end) {
       const table = el(group);
       table.replaceChildren();
-      for (const entry of entries) {
+      for (const entry of entries.slice(start,end)) {
         const { i,label,n,posts,w } = entry;
         const best = entry === entries[0] && n && w>1 && w.toFixed(2) !== entries[1].w.toFixed(2);
         const cell = node('span'), name = node('span', label[0].toUpperCase()+label.slice(1));
@@ -68,6 +75,19 @@
         if (best) tr.className = 'leader';
       }
     }
+    const pageSize = 12;
+    function page(start) {
+      const end = Math.min(start+pageSize,scenes.length);
+      artStart = start;
+      render('art',scenes,start,end);
+      el('prevArt').disabled = start === 0;
+      el('nextArt').disabled = end === scenes.length;
+      el('artPage').textContent = (start+1)+'–'+end+' of '+scenes.length;
+    }
+    el('prevArt').onclick = () => page(Math.max(0,artStart-pageSize));
+    el('nextArt').onclick = () => page(artStart+pageSize);
+    page(artStart);
+    render('style',styles,0,styles.length);
     el('learning').hidden = false;
   }
   function links(data) {

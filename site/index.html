@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Be Cooler — Roast your footprint</title>
-<meta name="description" content="How many cheeseburgers can a weather balloon absolve? Pick your vices, spin the 3D meme reel and challenge your friends.">
+<meta name="description" content="How many cheeseburgers can a weather balloon absolve? Fly a balloon through a 3D obstacle course built from your vices. Get roasted, then challenge your friends.">
 <meta property="og:type" content="website"><meta property="og:description" content="My carbon footprint just got roasted. Let's see yours."><meta name="twitter:card" content="summary_large_image">
 <!--SOCIAL-->
 <link rel="icon" href="/logo.svg"><link rel="preload" href="/anton.ttf" as="font" crossorigin><link rel="preload" href="/dm.woff" as="font" crossorigin><link rel="stylesheet" href="/style.css">
@@ -10,7 +10,7 @@
 <header><div class="shell nav">
 <h1><img src="/logo.svg" alt=""><span>BE COOLER</span></h1>
 <div class="navtools"><button id="help" aria-label="How it works"><i data-ico="info"></i><span>How it works</span></button>
-<button class="badge" id="collection" aria-label="Collection"><i data-ico="cards"></i> <span>Collection</span> <b id="count">0/8</b></button>
+<button class="badge" id="collection" aria-label="Collection"><i data-ico="cards"></i> <span>Collection</span> <b id="count">0/114</b></button>
 <button id="sound" aria-label="Turn sound off" title="Sound"><i data-ico="sound"></i></button></div>
 </div></header>
 <main class="shell">
@@ -22,23 +22,31 @@
 <button class="meter" id="math"><span><small>Annual footprint</small><strong id="total"></strong> <b>t CO₂e</b></span><span class="meterSide"><i data-ico="info"></i><span id="meterbar"></span></span></button>
 </section>
 <section id="play" aria-label="Your meme">
+<div id="flight" tabindex="0" role="group" aria-label="3D balloon flight. Press Space to start. Steer with left and right or tap a lane. Catch ice and dodge everything else." hidden>
+  <canvas id="pilot" width="960" height="640" aria-label="Fly a striped balloon between jets, burgers and cars over a tropical sea"></canvas>
+  <div class="flight-title"><strong>OUTRUN YOUR FOOTPRINT</strong><span>Catch the ice. Dodge your life.</span></div>
+  <div class="dash"><span id="hud"></span><span id="points"></span></div>
+  <span id="popScore"></span>
+  <strong id="paused">PAUSED</strong>
+  <div class="tutorial">← &nbsp; Tap a lane or use arrow keys &nbsp; →</div>
+</div>
 <div id="stage" title="Swipe or tap to roll another roast" role="group" tabindex="0" aria-label="Drag left or right, or press space to roll a new meme">
 <div id="drum"><div class="face" id="front"><canvas width="768" height="512" id="now"></canvas></div><div class="face" id="back"><canvas width="768" height="512" id="next"></canvas></div></div>
 </div>
-<div class="buttons">
+<div id="flightActions"><button class="raised yellow" id="newFlight">Play 3D</button><button class="raised dark" id="instant"><i data-ico="die"></i>Roast me</button></div><div class="buttons">
 <button class="raised yellow" id="again"><i data-ico="die"></i>Roast again</button>
 <button class="raised dark" id="twitter"><i data-ico="x"></i>Share on X</button>
 <button class="raised" id="copy" aria-label="Copy meme link" title="Copy meme link"><i data-ico="link"></i></button>
 <button class="raised" id="download" aria-label="Download meme" title="Download meme"><i data-ico="save"></i></button>
 </div>
-<div class="byline"><span id="serial"></span><button id="dare"><i data-ico="bolt"></i> Take a dare</button></div>
-<div id="explain" class="visually" role="status"></div></section>
+<div class="byline"><label class="format"><span>Format</span><select id="format" aria-label="Meme format"></select></label><span id="flightLabel"></span><button id="fly" aria-label="Play 3D flight">▶ Fly 3D</button><span id="serial"></span><button id="dare"><i data-ico="bolt"></i> Take a dare</button></div>
+<div id="result" role="status" hidden></div><div id="explain" class="visually" role="status"></div></section>
 </div>
 <section id="quest" hidden><span><b id="questname"></b> <span id="task"></span></span><button id="bail">Quit dare</button></section>
 <section class="shop"><div class="row"><h2>Cool it down</h2><button id="about">Where the money goes <i data-ico="info"></i></button></div>
 <div class="actions">
 <a href="https://makesunsets.com/products/join-the-next-balloon-launch-and-cool-the-planet" target="_blank" rel="noopener noreferrer"><i data-ico="balloon"></i><span><b>Cooling Credits</b><small>Make Sunsets · $1 each</small></span><em>Buy now ↗</em></a>
-<a href="https://charmindustrial.com/buy" target="_blank" rel="noopener noreferrer"><i data-ico="barrel"></i><span><b>Carbon removal</b><small>Charm Industrial</small></span><em>Buy now ↗</em></a>
+<a href="https://onetreeplanted.org/products/plant-trees" target="_blank" rel="noopener noreferrer"><i data-ico="tree"></i><span><b>Reforestation</b><small>One Tree Planted</small></span><em>Plant trees ↗</em></a>
 <a href="https://www.amtrak.com/home.html" target="_blank" rel="noopener noreferrer"><i data-ico="train"></i><span><b>Skip a flight</b><small>Amtrak</small></span><em>Book ↗</em></a>
 </div>
 </section>
@@ -48,5 +56,5 @@
 <dialog id="pop"><button id="exit" aria-label="Close"><i data-ico="close"></i></button><div id="body"></div></dialog>
 <div id="toast" role="status"></div>
 <!--DEAL-->
-<script src="/game.js"></script><script src="/ink.js"></script><script src="/png.js"></script><script src="/icons.js"></script><script src="/app.js"></script>
+<script src="/game.js"></script><script src="/ink.js"></script><script src="/png.js"></script><script src="/icons.js"></script><script src="/app.js"></script><script src="/models.js"></script><script src="/flight-logic.js"></script><script src="/sky.js"></script><script src="/flight.js"></script>
 </body></html>
