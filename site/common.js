@@ -9,6 +9,7 @@ const cards=read('cards',{}), motion=matchMedia('(prefers-reduced-motion: reduce
 
 let current,toastTimer,sound=read('sound',true),audio,rows=[];
 const get=async (url,data,timeout=8000)=>{
+ if(location.protocol==='file:')throw Error('Local preview');
  const r=await fetch(url,{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true}:{}),signal:AbortSignal.timeout(timeout)});
  const value=await r.json();if(!r.ok)throw Error(value.error||'Service unavailable');return value;
 };
@@ -57,7 +58,10 @@ function confirmShare(id){
 }
 $('twitter').onclick=()=>{
  if(!requireCard())return;
- const id=randomCode(6),url=replayURL(id),body=current.top+'\n'+current.bottom+'\n\n'+(current.life?'My year in '+lifeState(current.life).tons.toFixed(2)+' tons. What’s yours?':'Roast your footprint.')+' #bc'+id;
+ const outro=current.life?.v===3?
+   'A dumpster, a reactor or '+creditLabel(creditCount(current.mix))+'?':
+   current.life?'My year in '+lifeState(current.life).tons.toFixed(2)+' tons. What’s yours?':'Roast your footprint.';
+ const id=randomCode(6),url=replayURL(id),body=current.top+'\n'+current.bottom+'\n\n'+outro+' #bc'+id;
  const intent=new URL('https://twitter.com/intent/tweet');intent.search=new URLSearchParams({text:body,url});
  const win=window.open('about:blank','_blank');if(!win){toast('Allow pop-ups to open the X composer.');return}
  win.opener=null;win.location.href=intent.href;save('last',id);

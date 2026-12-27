@@ -206,7 +206,63 @@ const LIFE_BITS = [
   ['tree','saint','I FUNDED A FOREST AND QUIT FLYING','I EXPECT MY STATUE TO BE LOCALLY SOURCED'],
   ['fan','mars','I LEFT A DESK FAN IN CHARGE OF EARTH','I HAVE A SIX-FLIGHT EXIT STRATEGY'],
   ['fan','bunker','YOU GET A DESK FAN','I GET A LUXURY DOOM BUNKER'],
-  ['fan','saint','I GAVE UP FLYING','MY DESK FAN IS STILL CLEARED FOR TAKEOFF']
+  ['fan','saint','I GAVE UP FLYING','MY DESK FAN IS STILL CLEARED FOR TAKEOFF'],
+
+  // The last act can call back to any of the 18 earlier decisions.
+  ['bike','freegan','I BIKE TO THE DUMPSTER FOR DINNER','FINALLY. A RECYCLING PROGRAM WITH PEDALS'],
+  ['truck','freegan','I BOUGHT A PICKUP TO HAUL GROCERIES','THE GROCERY STORE HAD ALREADY CHUCKED THEM'],
+  ['scooter','freegan','I RIDE MY SCOOTER TO THE DUMPSTER','THE HELMET DOUBLES AS A SALAD BOWL'],
+  ['vegan','freegan','MY VEGAN PODCAST HAS A NEW SPONSOR','THE DUMPSTER BEHIND WHOLE FOODS'],
+  ['steak','freegan','I CANCELED MY STEAK SUBSCRIPTION','I FOLLOW THE DELIVERY GUY TO THE DUMPSTER'],
+  ['burger','freegan','I STILL EAT AT THE DRIVE-THRU','I JUST USE THE BIG GREEN BOX OUT BACK'],
+  ['zoom','freegan','I WATCHED MY EX GET MARRIED ON ZOOM','I ATTENDED THE BUFFET IN THE DUMPSTER'],
+  ['wedding','freegan','I FLEW TO BALI FOR MY EX\'S WEDDING','CAUGHT THE BOUQUET IN THE DUMPSTER'],
+  ['train','freegan','I DROVE 500 MILES TO CATCH A TRAIN','MY DINING CAR IS A DUMPSTER'],
+  ['twins','freegan','I HAD TWINS AND TOOK UP DUMPSTER DIVING','THEY\'RE BOTH IN PRIVATE SCHOOL NOW'],
+  ['dog','freegan','I USED TO YELL AT MY DOG FOR EATING TRASH','NOW I YELL AT HIM TO SAVE ME SOME'],
+  ['baby','freegan','I BABYPROOFED THE TRASH CAN','THAT\'S MY FUCKING LUNCH'],
+  ['cult','freegan','I JOINED A SILENCE CULT AND EAT TRASH','THE RACCOONS CAN HEAR ME CHEW'],
+  ['rave','freegan','I WENT DUMPSTER DIVING AFTER THE RAVE','FINALLY. A BAGGIE WITH FOOD IN IT'],
+  ['yacht','freegan','I FLY TO YACHT PARTIES AND EAT TRASH','THE HORS D\'OEUVRES ARE FROM LAST TUESDAY'],
+  ['saint','freegan','I GAVE UP FLYING AND STARTED EATING TRASH','I MISS THE LEGROOM. THE FOOD\'S THE SAME'],
+  ['mars','freegan','I TRAIN FOR MARS BY EATING FROM A BIN','SEALED MEALS. HOSTILE ATMOSPHERE'],
+  ['bunker','freegan','MY LUXURY BUNKER HAS A WALK-IN PANTRY','THE CITY EMPTIES IT EVERY THURSDAY'],
+  ['bike','nuclear','I BIKE TO MY NUCLEAR POWER STARTUP','I\'M THE ONE WHO SHOWS UP SWEATING'],
+  ['truck','nuclear','I STARTED A NUCLEAR POWER COMPANY','MY PICKUP STILL RUNS ON DINOSAURS'],
+  ['scooter','nuclear','I RUN A NUCLEAR STARTUP AND A GAS SCOOTER','ONE OF THEM STARTS ON THE FIRST TRY'],
+  ['vegan','nuclear','I QUIT MEAT AND FOUNDED A NUCLEAR STARTUP','I TOLD YOU I\'M INTO PLANTS'],
+  ['steak','nuclear','I STARTED A NUCLEAR POWER COMPANY','I LIKE MY STEAK ONE ATOM PAST RARE'],
+  ['burger','nuclear','I BUILT A REACTOR FOR THE DRIVE-THRU','THE ICE CREAM MACHINE IS STILL BROKEN'],
+  ['zoom','nuclear','I WATCHED MY EX GET MARRIED ON ZOOM','THEN STARTED A COMPANY SPLITTING THINGS'],
+  ['wedding','nuclear','MY EX HAD A DESTINATION WEDDING IN BALI','I ANNOUNCED MY REACTOR DURING THE VOWS'],
+  ['train','nuclear','I DROVE 500 MILES TO CATCH A TRAIN','NOW INVEST IN MY NUCLEAR EFFICIENCY PLAN'],
+  ['twins','nuclear','I HAD TWINS AND FOUNDED A REACTOR COMPANY','I HAVE NO BUSINESS SPLITTING ANYTHING ELSE'],
+  ['dog','nuclear','I STARTED A NUCLEAR POWER COMPANY','MY CFO IS A GOOD BOY. YES HE IS.'],
+  ['baby','nuclear','I HAD A KID AND STARTED A NUCLEAR COMPANY','MY FIRST TWO MELTDOWNS WERE AT 3 AM'],
+  ['cult','nuclear','I JOINED A SILENCE CULT','INVESTORS LOVE MY NUCLEAR NDA'],
+  ['rave','nuclear','I STARTED A NUCLEAR COMPANY AFTER A RAVE','THE DJ SAID HE NEEDED MORE POWER'],
+  ['yacht','nuclear','MY YACHT CLUB BACKED MY NUCLEAR STARTUP','THEY THINK A SMALL REACTOR IS A DINGHY'],
+  ['saint','nuclear','I QUIT FLYING TO START A REACTOR COMPANY','MY PITCH IS THE ONLY THING IN THE AIR'],
+  ['mars','nuclear','I\'M STARTING A NUCLEAR POWER COMPANY','MY EXIT STRATEGY IS MARS'],
+  ['bunker','nuclear','I FOUNDED A NUCLEAR POWER COMPANY','THE BUNKER IS TERRIBLE FOR INVESTOR TOURS'],
+  ['bike','cool','I BIKE TO WORK AND BOUGHT COOLING CREDITS','ANYTHING BUT SHOWER AT THE OFFICE'],
+  ['truck','cool','I BOUGHT %C COOLING CREDITS','MY TRUCK ALREADY BLOCKS HALF THE SUN'],
+  ['scooter','cool','I RIDE A SCOOTER AND PAY TO DIM THE SUN','MY MID-LIFE CRISIS FINALLY HAS RANGE'],
+  ['vegan','cool','I BOUGHT %C COOLING CREDITS','MY VEGAN PODCAST IS STILL INSUFFERABLE'],
+  ['steak','cool','I PAY TO DIM THE SUN AND EAT STEAK DAILY','I LIKE MY PLANET MEDIUM RARE'],
+  ['burger','cool','I ADDED COOLING CREDITS TO MY BURGER','THEY STILL CHARGED EXTRA FOR ICE'],
+  ['zoom','cool','I MUTED MY EX\'S WEDDING ON ZOOM','NOW I\'M PAYING TO TURN DOWN THE SUN'],
+  ['wedding','cool','I FLEW TO MY EX\'S WEDDING IN BALI','THEN PAID TO RUIN THE LIGHTING'],
+  ['train','cool','I DROVE 500 MILES TO A TRAIN STATION','%C COOLING CREDITS AND WE\'RE STILL LATE'],
+  ['twins','cool','I GOT %C COOLING CREDITS FOR MY TWINS','THEY STILL FIGHT OVER THE THERMOSTAT'],
+  ['dog','cool','I BOUGHT %C COOLING CREDITS','MY DOG STILL WANTS THE WINDOW DOWN'],
+  ['baby','cool','I PAID TO DIM THE ENTIRE FUCKING SUN','THE BABY STILL WOKE UP AT FIVE'],
+  ['cult','cool','I TOOK THREE FLIGHTS TO A SILENCE CULT','NOW I\'M PAYING TO SHUT THE SUN UP'],
+  ['rave','cool','I PAID TO DIM THE SUN FOR A YEAR','THE FOREST RAVE WAS JUST GETTING GOOD'],
+  ['yacht','cool','I FLEW TO A YACHT FIVE TIMES','MY BAR TAB INCLUDES %C COOLING CREDITS'],
+  ['saint','cool','I QUIT FLYING AND BOUGHT COOLING CREDITS','I STILL HAVE A THING FOR THE STRATOSPHERE'],
+  ['mars','cool','I\'M TRAINING FOR MARS','I PAID TO TURN THE LIGHTS OFF ON EARTH'],
+  ['bunker','cool','I BOUGHT A BUNKER AND COOLING CREDITS','I\'M AIR CONDITIONING THE UPSTAIRS TOO']
 ];
 
 // Short noun phrases leave space for the format even on a phone.
@@ -231,19 +287,26 @@ const LIFE_TITLES={
  fan:['MY DESK FAN','MINISTER FAN','A CABINET FAN'],
  mars:['MARS CAMP','MARS TRAINING','ASTRONAUT CAMP'],
  bunker:['MY BUNKER','A BUNKER SPA','DOOM IN LUXURY'],
- saint:['ZERO FLIGHTS','QUITTING PLANES','NO AIR TRAVEL']
+ saint:['ZERO FLIGHTS','QUITTING PLANES','NO AIR TRAVEL'],
+ freegan:['DUMPSTER DINNER','FREEGAN LIFE','TRASH BUFFET'],
+ nuclear:['NUCLEAR STARTUP','MY REACTOR','ATOMIC POWER'],
+ cool:['COOLING CREDITS','DIMMING THE SUN','SKY COOLING']
 };
 function lifeRoast(card,attempt=0){
  const roll=rng(card.seed+Math.imul(87319,attempt)),choose=pool=>pool[Math.floor(roll()*pool.length)];
  const {picks}=card.life;
  const active=new Set(picks.filter(id=>!picks.includes('saint')||!['wedding','cult','yacht'].includes(id)));
- const options=LIFE_BITS.filter(([a,b])=>active.has(a)&&active.has(b));
+ const ending=card.life.v===3?picks.at(-1):null;
+ const options=LIFE_BITS.filter(([a,b])=>active.has(a)&&active.has(b)&&(!ending||b===ending));
  const subject=id=>LIFE_ITEMS[id].group===BASE[card.art];
  // Lead with visual relevance. Odds favor an uncomfortable juxtaposition.
- const relevant=options.filter(([a,b])=>subject(a)||subject(b));
+ const relevant=options.filter(([a,b])=>subject(a)||(!ending&&subject(b)));
  const pool=attempt<3&&relevant.length?relevant:options;
  const tension=pool.filter(([a,b])=>LIFE_ITEMS[a].green!==LIFE_ITEMS[b].green);
- const [first,second,setup,punch]=choose(tension.length&&roll()<.78?tension:pool);
+ const [first,second,lead,tag]=choose(tension.length&&roll()<.78?tension:pool);
+ const credits=ending==='cool'?creditCount(card.mix):0;
+ const fill=text=>text.replace('%C COOLING CREDITS',credits+' COOLING CREDIT'+(credits===1?'':'S'));
+ const setup=fill(lead),punch=fill(tag);
  // The game displays these receipts next to the final image. Keep them in
  // the saved edition, even if the server needs several tries at a unique print.
  const caption=(top,bottom)=>({...card,top,bottom,pair:[first,second]});

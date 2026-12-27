@@ -1,13 +1,15 @@
 'use strict';
 const now=$('now'),world=$('world'),sea=$('sea'),scene=lifeScene(sea);
 const dice=()=>crypto.getRandomValues(new Uint32Array(1))[0];
-const freshLife=()=>({v:2,picks:[]});
+const localPreview=location.protocol==='file:';
+const siteLink=path=>localPreview?'https://be-cooler.pages.dev'+path:path;
+const freshLife=()=>({v:3,picks:[]});
 let life=shared?.life||freshLife(),state,options=[],edition=0,moved=false,finished=false;
 let last=0,start=-1,angle=0,goal=0,pointer,timer;
 const say=s=>$('notice').textContent=s;
 const itemName=id=>LIFE_ITEMS[id].name;
 const delta=n=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2);
-const tiles={vegan:'salad',steak:'cow',baby:'resident',twins:'stroller',wedding:'jet',zoom:'tv',rave:'disco',cult:'tent',sky:'sun',saint:'windmill',mars:'rocket',bunker:'palace'};
+const tiles={cool:'sun',vegan:'salad',steak:'cow',baby:'resident',twins:'stroller',wedding:'jet',zoom:'tv',rave:'disco',cult:'tent',sky:'sun',saint:'windmill',mars:'rocket',bunker:'palace'};
 // Use a single software scene to pre-render transparent thumbnails of real props.
 // Ordinary 2D canvases do not consume a WebGL context per choice.
 const sprite=document.createElement('canvas');sprite.width=sprite.height=148;
@@ -52,7 +54,7 @@ sea.onpointermove=e=>{
 sea.onpointerup=sea.onpointercancel=()=>{pointer=null;goal=0};
 function describe(){
  const active=life.picks.filter(id=>!(life.picks.includes('saint')&&LIFE_ITEMS[id].change.f));
- $('mixLink').href=life.picks.length?'/mix?mix='+state.mix.join(','):'/mix';
+ $('mixLink').href=siteLink(life.picks.length?'/mix?mix='+state.mix.join(','):'/mix');
  sea.ariaLabel='A 3D seaside neighborhood. '+active.map(itemName).join(', ');
 }
 function turn(){
@@ -61,10 +63,13 @@ function turn(){
  if(world.parentNode!==$('turn'))$('turn').insertBefore(world,$('ask'));
  $('reaction').hidden=true;
  state=lifeState(life);describe();
- const i=life.picks.length,prompt=lifePrompt(life.picks);
+ const i=life.picks.length,prompt=(life.v===3?yearPrompt:lifePrompt)(life.picks);
  $('step').textContent='Choice '+(i+1)+' of 7';
  $('steps').innerHTML=Array.from({length:7},(_,j)=>'<i class="'+(j===i?'active':j<i?'taken':'')+'"></i>').join('');
  $('cost').textContent=state.tons.toFixed(2);
+ const n=creditCount(state.mix);
+ $('creditMeter').textContent='≈ '+n+' credit'+(n===1?'':'s');
+ $('turn').classList.toggle('billDue',i===6&&life.v===3);
  $('question').textContent=prompt.question;$('hint').textContent=prompt.hint;
  $('undo').disabled=$('new').disabled=!i;
  $('receipt').textContent=i?'My choices ('+i+')':'How to play';
@@ -83,7 +88,7 @@ function turn(){
 function select(index){
  if(finished||!options[index])return;
  const {id}=options[index],old=state.tons,keyboard=$('deals').contains(document.activeElement)&&document.activeElement.matches(':focus-visible');
- notePlay();start=performance.now();life={v:2,picks:[...life.picks,id]};
+ notePlay();start=performance.now();life={v:life.v,picks:[...life.picks,id]};
  state=lifeState(life);
  const diff=state.tons-old;
  tick(diff>0?245:340);tick(diff>0?175:525,.085);
@@ -98,8 +103,8 @@ function select(index){
  if(window.scrollY>10)window.scrollTo(0,0);
 }
 function undo(){
- if(!life.picks.length||life.v!==2)return;
- notePlay();life={v:2,picks:life.picks.slice(0,-1)};start=-1;tick(155);turn();
+ if(!life.picks.length||!life.v)return;
+ notePlay();life={v:life.v,picks:life.picks.slice(0,-1)};start=-1;tick(155);turn();
  if(window.scrollY>10)window.scrollTo(0,0);
 }
 function restart(){
@@ -120,9 +125,9 @@ document.addEventListener('keydown',e=>{
 function how(){
  openDialog('Pick your poison.',
  '<p>Choose the thing you’d actually do. Or the thing you’d deny under oath. Watch the neighborhood change and deal with what happens next.</p>'+
- '<p>Tap an answer or press 1–4 or A–D. After seven choices, you get a meme about two things you did. <b>Undo</b> rewinds one decision so you can see where the other answer leads.</p>'+
- '<p>Your annual footprint is an estimate. The sky and scenery are a joke. The game saves anonymous activity, picks and memes. Anyone with your link can see the seven choices.</p>'+
- '<button class="raised yellow" id="seeMath">See the math</button> <a href="/stats">Share stats ↗</a>');
+ '<p>Tap an answer or press 1–4 or A–D. Six decisions set your annual footprint. The seventh is how you’d deal with the warming. Your meme roasts that plan and something you did to need it. <b>Undo</b> rewinds one decision so you can see where the other answer leads.</p>'+
+ '<p>The total is an estimate. Choosing credits in the game is make-believe. Only the Buy link opens the store. The game saves anonymous activity, picks and memes. Anyone with your link can see the seven choices.</p>'+
+ '<button class="raised yellow" id="seeMath">See the math</button> <a href="'+siteLink('/stats')+'">Share stats ↗</a>');
  $('seeMath').onclick=math;
  const link=read('last',null);
  if(link){const b=document.createElement('button');b.className='raised';b.textContent='Verify my last X post';b.onclick=()=>confirmShare(link);$('body').appendChild(b)}
@@ -132,8 +137,10 @@ function math(){
  openDialog('Your annual footprint','<p>You start with a regular meat diet. Each decision changes the bits of your year we can estimate.</p><table>'+
  [f+' round trips',Math.round(m*1000).toLocaleString('en-US')+' gas miles',DIET[d]+' diet',k+' kids’ meals'].map((v,i)=>'<tr><td>'+v+'</td><td>'+parts[i].toFixed(2)+' t</td></tr>').join('')+
  '<tr><td>Total</td><td>'+state.tons.toFixed(2)+' t CO₂e</td></tr></table><p>We use 4,000 km economy round trips, gas mileage and food. Each child adds 40% of your diet. Routes and distances are game assumptions. Pets, boats, buildings, trains, rockets and most purchases are outside this estimate.</p>'+
- '<p>Neither tree planting nor Cooling Credits subtract emissions.</p>'+
- '<a href="/mix?mix='+state.mix.join(',')+'">Inspect the numbers and sources ↗</a>');
+ '<p><b>'+creditLabel(creditCount(state.mix))+' for one year · $'+creditCount(state.mix)+'</b></p>'+
+ '<p>Make Sunsets estimates that one $1 credit offsets the warming from about one metric ton of CO₂ for one year. We use CO₂e as a rough proxy and round the full estimate up to the next whole credit. Cooling doesn’t remove CO₂.</p>'+
+ '<p>Going freegan could avoid future food waste. A nuclear plant could displace fossil power once it runs. Neither changes the year you just played. Simulated credits are never charged.</p>'+
+ '<a href="'+siteLink('/mix')+'?mix='+state.mix.join(',')+'">Inspect the numbers and sources ↗</a>');
 }
 function receipt(){
  const cancelled=life.picks.includes('saint');
@@ -142,18 +149,34 @@ function receipt(){
    const voided=cancelled&&LIFE_ITEMS[id].change.f;
    return '<li'+(voided?' class="void"':'')+'><span>'+delta(after.tons-before.tons)+' t</span>'+itemName(id)+(voided?' (canceled)':'')+'</li>';
  }).join('')+'</ol><p>From a regular meat diet at 2.57 t to <b>'+state.tons.toFixed(2)+' t CO₂e per year</b>. '+(state.mix[4]?state.mix[4]+' simulated Cooling Credits.':'')+'</p>'+
- '<button class="raised yellow" id="calc">See the math</button><a href="/mix?mix='+state.mix.join(',')+'">Change quantities ↗</a>'+
- '<p>Purchases are optional. The creator co-founded Make Sunsets.</p><a href="https://makesunsets.com/products/join-the-next-balloon-launch-and-cool-the-planet" target="_blank" rel="noreferrer">Buy Cooling Credits ↗</a> <a href="https://onetreeplanted.org/products/plant-trees" target="_blank" rel="noreferrer">Plant trees ↗</a>');
+ '<button class="raised yellow" id="calc">See the math</button><a href="'+siteLink('/mix')+'?mix='+state.mix.join(',')+'">Change quantities ↗</a>'+
+ '<p>Purchases are optional. The creator co-founded Make Sunsets.</p><a href="'+creditURL(state.mix)+'" target="_blank" rel="noreferrer">Buy '+creditLabel(creditCount(state.mix))+' ↗</a> <a href="https://onetreeplanted.org/products/plant-trees" target="_blank" rel="noreferrer">Plant trees ↗</a>');
  $('calc').onclick=math;
 }
 $('receipt').onclick=()=>life.picks.length?receipt():how();
-$('details').onclick=receipt;$('help').onclick=how;$('carbonMeter').onclick=math;
+$('explainBill').onclick=math;$('details').onclick=receipt;$('help').onclick=how;$('carbonMeter').onclick=math;
 function shareable(enabled){for(const id of ['copy','download','twitter'])$(id).disabled=!enabled}
 function styleDraw(seed){
  const roll=rng(seed+231),weights=taste(rows).slice(ART.length);
  const odds=weights.map((n,i)=>(i===0?4:i===3?.3:1)*(roll()<.22?1:n));
  let r=roll()*odds.reduce((a,b)=>a+b,0);
  return Math.max(0,odds.findIndex(n=>(r-=n)<0));
+}
+// A double-clicked ZIP download has no Worker and browsers block file: fetch.
+// Reuse the bundled WebP art and typeset the same captions in the browser.
+async function localPrint(card){
+ const image=new Image();
+ image.src='art/'+card.art+'.webp';
+ await image.decode();
+ const sheet=document.createElement('canvas');sheet.width=768;sheet.height=512;
+ const ctx=sheet.getContext('2d');
+ ctx.drawImage(image,0,0,768,512);
+ ctx.font='46px Anton, Impact, sans-serif';ctx.textAlign='center';
+ ctx.fillStyle='white';ctx.strokeStyle='black';ctx.lineWidth=8;ctx.lineJoin='round';
+ for(const [line,y] of [[card.top,64],[card.bottom,480]]){
+   ctx.strokeText(line,384,y,730);ctx.fillText(line,384,y,730);
+ }
+ return sheet;
 }
 async function makePrint(saved=null,first=false){
  const ticket=++edition;
@@ -165,8 +188,9 @@ async function makePrint(saved=null,first=false){
  const saveRequest=saved?Promise.resolve(saved):get('/api/deal',{...config,lock:true},5200).catch(()=>null);
  const preview=saved||roast(config);
  const render=async c=>{
-   const image=await print(c);if(ticket!==edition)return;
-   now.getContext('2d').putImageData(image,0,0);
+   const image=await (localPreview?localPrint(c):print(c));if(ticket!==edition)return;
+   if(localPreview)now.getContext('2d').drawImage(image,0,0);
+   else now.getContext('2d').putImageData(image,0,0);
    const evidence=$('evidence');
    if(c.pair?.length===2&&c.pair.every(id=>life.picks.includes(id))){
      evidence.innerHTML='Roasted for <b>'+itemName(c.pair[0])+'</b> + <b>'+itemName(c.pair[1])+'</b>';
@@ -190,28 +214,52 @@ async function makePrint(saved=null,first=false){
 function finishRun(card=null){
  finished=true;options=[];state=lifeState(life);describe();
  $('reaction').hidden=true;$('turn').hidden=true;$('ending').hidden=false;$('worldEnd').append(world);
- const diet=life.picks.includes('vegan')?'Tofu':life.picks.includes('steak')?'Ribeye':'Drive-thru';
- const ending=life.picks.at(-1);
- const verdict=ending==='mars'?diet+' astronaut':ending==='bunker'?diet+' doomsday prepper':diet+' flight abolitionist';
- $('outcome').textContent=verdict;
- $('why').textContent=state.tons.toFixed(2)+' t CO₂e per year. '+(ending==='mars'?'Earth has declined your request for a reference.':ending==='bunker'?'Civilization ended. Room service didn’t.':'The planes are grounded. Your ego is at cruising altitude.');
- $('act').textContent=state.mix[4]?'Buy Cooling Credits ↗':'Fund reforestation ↗';
- $('act').href=state.mix[4]?'https://makesunsets.com/products/join-the-next-balloon-launch-and-cool-the-planet':'https://onetreeplanted.org/products/plant-trees';
- $('disclosure').textContent=state.mix[4]?'The creator co-founded Make Sunsets.':'One Tree Planted · Your emissions stay in the total.';
- $('tweak').href='/mix?mix='+state.mix.join(',');
+ const ending=life.picks.at(-1),count=creditCount(state.mix);
+ const {parts}=footprint(state.mix),biggest=parts.indexOf(Math.max(...parts));
+ const culprit=['flights','gas miles','diet','kids’ meals'][biggest];
+ const {picks}=life;
+ const original=picks.includes('vegan')?'tofu':picks.includes('steak')?'steak':'fries';
+ const critter=picks.includes('dog')?'The dog is thrilled. You’re finally eating off the same floor.':'Tonight’s special is '+original+' with a best-before date of Tuesday. It’s Friday.';
+ const reactor=picks.includes('twins')?'You put the twins in charge of fission. They split the company.':'You raised $40 million. Congratulations on your new parking lot.';
+ const easy=picks.includes('truck')?'You spent more on heated cupholders than a year of cooling.':'No reactor permits. No knife fight with a raccoon over '+original+'.';
+ const [title,quip]=({
+   freegan:['Dumpster sommelier',critter],
+   nuclear:['Nuclear founder',reactor],
+   cool:['Planetary cheapskate',easy],
+   mars:['Space cadet','Earth has declined your request for a reference.'],
+   bunker:['Doomsday prepper','Civilization ended. Room service didn’t.'],
+   saint:['Flight abolitionist','Your planes are grounded. Your ego is at cruising altitude.']
+ })[ending];
+ $('outcome').textContent=title;
+ $('why').textContent=quip;
+ $('amount').textContent='Your year · '+state.tons.toFixed(2)+' t CO₂e';
+ $('act').textContent='Buy '+creditLabel(count)+' · $'+count+' ↗';
+ $('act').href=creditURL(state.mix);
+ $('act').title='Open one-time checkout at Make Sunsets';
+ $('pivot').textContent=ending==='nuclear'?'Your reactor opens in 2047. Plan B costs $'+count+'.':
+   ending==='freegan'?'Or keep your dignity and let the raccoon have dinner.':
+   ending==='cool'?'That was pretend money. This is the real thing.':
+   'Your biggest contribution was your '+culprit+'.';
+ $('explainBill').title='Your '+culprit+' accounted for '+parts[biggest].toFixed(2)+' t. See the math.';
+ $('tweak').href=siteLink('/mix?mix='+state.mix.join(','));
  $('retry').textContent=card?'Play your own life':'Play again';
  $('details').textContent=card?'See choices':'My choices';
- $('repeat').hidden=life.v!==2;
+ $('repeat').hidden=!life.v;
  $('format').value=card?card.style:'-1';
  if(!card){tick(205);tick(305,.13);tick(458,.24)}
  fit();makePrint(card,true);
 }
-function remix(){notePlay();playSound(190,430);makePrint()}
+function remix(){notePlay();tick(190);tick(430,.075);makePrint()}
 $('again').onclick=remix;$('format').onchange=remix;
 $('format').innerHTML='<option value="-1">Surprise me</option>'+STYLE.map((s,i)=>'<option value="'+i+'">'+(i?s[0].toUpperCase()+s.slice(1):'Choice roast')+'</option>').join('');
 document.querySelectorAll('[data-ico]').forEach(el=>el.innerHTML=icon(el.dataset.ico));soundState();
 const learn=()=>get('/api/taste').then(x=>{rows=x.rows}).catch(()=>{});
-learn();setInterval(()=>{if(!document.hidden)learn()},90000);
+if(localPreview){
+ for(const id of ['copy','twitter','download'])$(id).hidden=true;
+ $('again').parentNode.classList.add('local');
+}else{
+ learn();setInterval(()=>{if(!document.hidden)learn()},90000);
+}
 if(shared&&validLife(shared.life)){
  finishRun(shared);
  const seen=()=>{if(!document.hidden){record('visit',from);document.removeEventListener('visibilitychange',seen)}};

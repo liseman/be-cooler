@@ -2,21 +2,21 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Be Cooler — Seven choices. One roast.</title>
-<meta name="description" content="Choose your dinner. Watch your neighborhood change. Seven questionable decisions later, get roasted for the life you built.">
-<meta property="og:type" content="website"><meta property="og:description" content="One plate of tofu. Seven increasingly bad decisions. A roast you can send to your friends."><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Eat out of a dumpster, start a nuclear company or buy a year of cooling? Get roasted for seven decisions and see your bill.">
+<meta property="og:type" content="website"><meta property="og:description" content="One year of warming. A nuclear startup, a dumpster and a very short shopping list."><meta name="twitter:card" content="summary_large_image">
 <!--SOCIAL-->
-<link rel="icon" href="/logo.svg"><link rel="preload" href="/anton.ttf" as="font" crossorigin><link rel="preload" href="/dm.woff" as="font" crossorigin>
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/decisions.css">
+<link rel="icon" href="logo.svg"><link rel="preload" href="anton.ttf" as="font" crossorigin><link rel="preload" href="dm.woff" as="font" crossorigin>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="decisions.css">
 </head><body>
 <header><div class="bar">
-<h1><img src="/logo.svg" alt=""><span>BE COOLER</span></h1>
+<h1><img src="logo.svg" alt=""><span>BE COOLER</span></h1>
 <nav><a id="mixLink" href="/mix">My numbers</a><button id="help" aria-label="How to play"><i data-ico="info"></i><span>How to play</span></button><button id="sound" aria-label="Turn sound off"></button></nav>
 </div></header>
 <main id="table">
 <section id="turn">
   <div id="hud">
     <div id="progress"><b id="step"></b><span id="steps" aria-hidden="true"></span></div>
-    <button id="carbonMeter" title="See your footprint calculation"><span>Annual footprint</span><b><span id="cost"></span> t CO₂e</b> <i data-ico="info"></i></button>
+    <button id="carbonMeter" title="See your footprint calculation"><span class="annual">Your year</span><b><span id="cost"></span> t CO₂e</b><strong id="creditMeter"></strong> <i data-ico="info"></i></button>
   </div>
   <div id="world"><canvas id="sea" width="1200" height="500" role="img" aria-label="Your neighborhood"></canvas><span id="reaction" hidden></span></div>
   <div id="ask"><h2 id="question" tabindex="-1"></h2><p id="hint"></p></div>
@@ -30,7 +30,14 @@
     <h2 id="outcome" tabindex="-1">Your roast</h2>
     <p id="why"></p>
     <div id="worldEnd"></div>
-    <div id="finishActions"><button id="retry" class="raised yellow">Play again</button><button id="details" class="raised">See my choices</button></div>
+    <div id="action">
+     <div id="bill"><b id="amount"></b><button id="explainBill">How we got that <i data-ico="info"></i></button></div>
+     <h3>Offset this year’s warming</h3>
+     <p id="pivot"></p>
+     <a class="raised yellow" id="act" rel="noopener noreferrer" target="_blank"></a>
+     <small id="disclosure">One-time checkout · Make Sunsets estimates one credit per ton of CO₂ for one year. The game uses CO₂e as a proxy. The creator co-founded Make Sunsets.</small>
+    </div>
+    <div id="finishActions"><button id="retry" class="raised">Play again</button><button id="details" class="raised">See my choices</button></div>
   </div>
   <div id="gift">
     <canvas id="now" width="768" height="512" role="img" aria-label="Rendering your meme"></canvas>
@@ -44,15 +51,14 @@
     <div class="under"><label>Format <select id="format" aria-label="Meme format"></select></label><span id="printID"></span></div>
     <div id="finishLinks"><a id="tweak" href="/mix">Edit these habits</a><button id="repeat">Change the ending ↶</button></div>
   </div>
-  <div id="action"><a id="act" target="_blank" rel="noopener noreferrer"></a> <span id="disclosure"></span></div>
 </section>
 <div class="visually" id="notice" role="status"></div>
 </main>
 <dialog id="pop"><button id="exit" aria-label="Close"><i data-ico="close"></i></button><div id="body"></div></dialog>
 <div id="toast" role="status"></div>
 <!--DEAL-->
-<script src="/game.js"></script><script src="/life.js"></script><script src="/zingers.js"></script>
-<script src="/ink.js"></script><script src="/png.js"></script><script src="/icons.js"></script>
-<script src="/common.js"></script><script src="/toys.js"></script><script src="/island.js"></script>
-<script src="/decisions.js"></script>
+<script src="game.js"></script><script src="life.js"></script><script src="zingers.js"></script>
+<script src="ink.js"></script><script src="png.js"></script><script src="icons.js"></script>
+<script src="common.js"></script><script src="toys.js"></script><script src="island.js"></script>
+<script src="decisions.js"></script>
 </body></html>

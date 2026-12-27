@@ -5,6 +5,7 @@ const LIFE_FAMILIES=[
 ];
 function habit(name,group,green,change={}){return {name,group,green,change}}
 const LIFE_ITEMS={
+ freegan:habit('Freeganism',5,true),nuclear:habit('Nuclear startup',0,true),cool:habit('Cooling Credits',6,true),
  vegan:habit('Vegan podcast',5,true,{d:0}),burger:habit('Drive-thru diet',1,false,{d:4}),steak:habit('Steak subscription',1,false,{d:5}),
  bike:habit('Bike commute',5,true),truck:habit('Giant pickup',2,false,{m:12}),scooter:habit('Gas scooter',2,false,{m:3}),
  wedding:habit('Bali wedding',3,false,{f:2}),train:habit('Wedding train',2,true,{m:.5}),zoom:habit('Wedding on Zoom',0,true),
@@ -20,14 +21,50 @@ function lifeState({picks,v}){
    const a=LIFE_ITEMS[id].change;
    if(a.cancel)mix[0]=0;
    mix[0]+=a.f||0;mix[1]+=a.m||0;mix[2]=a.d??mix[2];mix[3]+=a.k||0;mix[4]+=a.c||0;
-   if(v===2){
+   if(v===2||v===3){
      // The retreat changes the scale of the Thermostat Fund.
      if(id==='sky')mix[4]=picks.includes('yacht')?50:picks.includes('cult')?12:8;
      // A pickup opens the farther bunker supply route.
      if(id==='bunker'&&picks.includes('truck'))mix[1]+=3;
    }
  }
+ if(v===3&&picks.includes('cool'))mix[4]=creditCount(mix);
  return {mix,tons:Math.round(footprint(mix).total*100)/100};
+}
+// One Cooling Credit per modeled ton for one year, based on Make Sunsets'
+// estimate for CO₂. This game uses CO₂e as a proxy. Simulations are not purchases.
+function creditCount(mix){return Math.ceil(footprint(mix).total)}
+function creditLabel(count){return count+' Cooling Credit'+(count===1?'':'s')}
+function creditURL(mix){
+ if(!validMix(mix))throw Error('Invalid footprint');
+ const count=creditCount(mix);
+ if(!Number.isSafeInteger(count)||count<1)throw Error('Invalid purchase quantity');
+ // One-time variant. Open only after an explicit click on the store link.
+ return 'https://makesunsets.com/cart/45146081165632:'+count+'?storefront';
+}
+function yearPrompt(picks){
+ if(!picks.length)return {...lifePrompt([]),hint:'Pick your dinner. Live a year. Find out what it takes to offset your warming.'};
+ if(picks.length<5)return lifePrompt(picks);
+ const {mix,tons}=lifeState({v:3,picks}),[flights,,diet,kids]=mix,has=id=>picks.includes(id);
+ const guest=has('twins')?'the twins':has('baby')?'the baby':'the dog';
+ const q=(question,hint,...options)=>({question,hint,options:options.map(([id,label,sub])=>({id,label,sub}))});
+ if(picks.length===5){
+   const mars=['mars','Take '+guest+' to Mars','Six more flights just to get through astronaut camp.'];
+   const bunker=['bunker','Build a bunker with a spa',has('truck')?'Drive the pickup 6,000 more miles a year.':'Drive 3,000 more miles a year for supplies.'];
+   const stay=['saint',flights?'Cancel every flight':'Swear off flying',flights?'Refund '+flights+' round trips. Give the runway to wind turbines.':'Build a wind farm. Preach from the roof.'];
+   if(has('yacht'))return q('Your yacht has a carbon leak.', 'You flew to a boat five times. Even the captain thinks you need an exit strategy.',bunker,stay,mars);
+   if(has('cult'))return q('The cult predicted the apocalypse.', 'Your guru broke his vow of silence to sell you a seat off Earth. Do you buy it?',mars,stay);
+   return q('The forest filed a noise complaint.', 'Your rave woke up 40,000 trees. Where will you hide from the class action?',bunker,mars);
+ }
+ if(picks.length===6){
+   const due=creditCount(mix);
+   const line=has('saint')?'You grounded every plane. You still eat.':has('bunker')?'You buried the house. The exhaust got out.':'You left for Mars. Your exhaust stayed here.';
+   return q('Earth sent the bill.',line+' How will you offset the warming from '+tons.toFixed(2)+' t CO₂e this year?',
+    ['freegan','Go freegan','Scavenge 1,095 meals '+(diet===5?'behind the steakhouse.':diet===4?'behind the drive-thru.':'from the co-op dumpster.')],
+    ['nuclear','Start a nuclear company',has('dog')?'Make the dog CFO. Raise a few billion.':kids===2?'Put the twins in charge of splitting things.':'Your kid starts college. You’re still raising money.'],
+    ['cool','Get '+creditLabel(due),'$'+due+' for one year. Keep your weekends.']);
+ }
+ throw Error('Story complete');
 }
 function lifePrompt(picks){
  const has=id=>picks.includes(id),last=picks.at(-1);
@@ -142,14 +179,14 @@ function legacyOffers(seed,i){
 function validLife(life){
  if(!life||!Array.isArray(life.picks)||life.picks.length!==7)return false;
  const {v,picks,seed,slots}=life;
- if(v===2)return seed===undefined&&slots===undefined&&Array.from(picks).every((id,i)=>
-   typeof id==='string'&&lifePrompt(picks.slice(0,i)).options.some(o=>o.id===id));
+ if(v===2||v===3)return seed===undefined&&slots===undefined&&Array.from(picks).every((id,i)=>
+   typeof id==='string'&&(v===3?yearPrompt:lifePrompt)(picks.slice(0,i)).options.some(o=>o.id===id));
  return v===undefined&&Number.isInteger(seed)&&seed>=0&&seed<=4294967295&&
    Array.isArray(slots)&&slots.length===7&&new Set(slots).size===7&&slots.every(n=>Number.isInteger(n)&&n>=0&&n<7)&&
    Array.from(picks).every((id,i)=>legacyOffers(seed,i).includes(id));
 }
 function lifeDraw(life,seed,rows,prior=-1,style=0){
- const state=lifeState(life),choices=life.picks.filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id].change.f);
+ const state=lifeState(life),choices=(life.v===3?life.picks.slice(0,6):life.picks).filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id].change.f);
  const weights=taste(rows),rand=rng(seed),explore=rand()<.22;
  const votes=Array(8).fill(0);
  for(const id of choices){const item=LIFE_ITEMS[id];votes[item.group]+=item.green?1:1.45}

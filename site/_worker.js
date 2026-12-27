@@ -609,6 +609,7 @@ const LIFE_FAMILIES=[
 ];
 function habit(name,group,green,change={}){return {name,group,green,change}}
 const LIFE_ITEMS={
+ freegan:habit('Freeganism',5,true),nuclear:habit('Nuclear startup',0,true),cool:habit('Cooling Credits',6,true),
  vegan:habit('Vegan podcast',5,true,{d:0}),burger:habit('Drive-thru diet',1,false,{d:4}),steak:habit('Steak subscription',1,false,{d:5}),
  bike:habit('Bike commute',5,true),truck:habit('Giant pickup',2,false,{m:12}),scooter:habit('Gas scooter',2,false,{m:3}),
  wedding:habit('Bali wedding',3,false,{f:2}),train:habit('Wedding train',2,true,{m:.5}),zoom:habit('Wedding on Zoom',0,true),
@@ -624,14 +625,50 @@ function lifeState({picks,v}){
    const a=LIFE_ITEMS[id].change;
    if(a.cancel)mix[0]=0;
    mix[0]+=a.f||0;mix[1]+=a.m||0;mix[2]=a.d??mix[2];mix[3]+=a.k||0;mix[4]+=a.c||0;
-   if(v===2){
+   if(v===2||v===3){
      // The retreat changes the scale of the Thermostat Fund.
      if(id==='sky')mix[4]=picks.includes('yacht')?50:picks.includes('cult')?12:8;
      // A pickup opens the farther bunker supply route.
      if(id==='bunker'&&picks.includes('truck'))mix[1]+=3;
    }
  }
+ if(v===3&&picks.includes('cool'))mix[4]=creditCount(mix);
  return {mix,tons:Math.round(footprint(mix).total*100)/100};
+}
+// One Cooling Credit per modeled ton for one year, based on Make Sunsets'
+// estimate for CO₂. This game uses CO₂e as a proxy. Simulations are not purchases.
+function creditCount(mix){return Math.ceil(footprint(mix).total)}
+function creditLabel(count){return count+' Cooling Credit'+(count===1?'':'s')}
+function creditURL(mix){
+ if(!validMix(mix))throw Error('Invalid footprint');
+ const count=creditCount(mix);
+ if(!Number.isSafeInteger(count)||count<1)throw Error('Invalid purchase quantity');
+ // One-time variant. Open only after an explicit click on the store link.
+ return 'https://makesunsets.com/cart/45146081165632:'+count+'?storefront';
+}
+function yearPrompt(picks){
+ if(!picks.length)return {...lifePrompt([]),hint:'Pick your dinner. Live a year. Find out what it takes to offset your warming.'};
+ if(picks.length<5)return lifePrompt(picks);
+ const {mix,tons}=lifeState({v:3,picks}),[flights,,diet,kids]=mix,has=id=>picks.includes(id);
+ const guest=has('twins')?'the twins':has('baby')?'the baby':'the dog';
+ const q=(question,hint,...options)=>({question,hint,options:options.map(([id,label,sub])=>({id,label,sub}))});
+ if(picks.length===5){
+   const mars=['mars','Take '+guest+' to Mars','Six more flights just to get through astronaut camp.'];
+   const bunker=['bunker','Build a bunker with a spa',has('truck')?'Drive the pickup 6,000 more miles a year.':'Drive 3,000 more miles a year for supplies.'];
+   const stay=['saint',flights?'Cancel every flight':'Swear off flying',flights?'Refund '+flights+' round trips. Give the runway to wind turbines.':'Build a wind farm. Preach from the roof.'];
+   if(has('yacht'))return q('Your yacht has a carbon leak.', 'You flew to a boat five times. Even the captain thinks you need an exit strategy.',bunker,stay,mars);
+   if(has('cult'))return q('The cult predicted the apocalypse.', 'Your guru broke his vow of silence to sell you a seat off Earth. Do you buy it?',mars,stay);
+   return q('The forest filed a noise complaint.', 'Your rave woke up 40,000 trees. Where will you hide from the class action?',bunker,mars);
+ }
+ if(picks.length===6){
+   const due=creditCount(mix);
+   const line=has('saint')?'You grounded every plane. You still eat.':has('bunker')?'You buried the house. The exhaust got out.':'You left for Mars. Your exhaust stayed here.';
+   return q('Earth sent the bill.',line+' How will you offset the warming from '+tons.toFixed(2)+' t CO₂e this year?',
+    ['freegan','Go freegan','Scavenge 1,095 meals '+(diet===5?'behind the steakhouse.':diet===4?'behind the drive-thru.':'from the co-op dumpster.')],
+    ['nuclear','Start a nuclear company',has('dog')?'Make the dog CFO. Raise a few billion.':kids===2?'Put the twins in charge of splitting things.':'Your kid starts college. You’re still raising money.'],
+    ['cool','Get '+creditLabel(due),'$'+due+' for one year. Keep your weekends.']);
+ }
+ throw Error('Story complete');
 }
 function lifePrompt(picks){
  const has=id=>picks.includes(id),last=picks.at(-1);
@@ -746,14 +783,14 @@ function legacyOffers(seed,i){
 function validLife(life){
  if(!life||!Array.isArray(life.picks)||life.picks.length!==7)return false;
  const {v,picks,seed,slots}=life;
- if(v===2)return seed===undefined&&slots===undefined&&Array.from(picks).every((id,i)=>
-   typeof id==='string'&&lifePrompt(picks.slice(0,i)).options.some(o=>o.id===id));
+ if(v===2||v===3)return seed===undefined&&slots===undefined&&Array.from(picks).every((id,i)=>
+   typeof id==='string'&&(v===3?yearPrompt:lifePrompt)(picks.slice(0,i)).options.some(o=>o.id===id));
  return v===undefined&&Number.isInteger(seed)&&seed>=0&&seed<=4294967295&&
    Array.isArray(slots)&&slots.length===7&&new Set(slots).size===7&&slots.every(n=>Number.isInteger(n)&&n>=0&&n<7)&&
    Array.from(picks).every((id,i)=>legacyOffers(seed,i).includes(id));
 }
 function lifeDraw(life,seed,rows,prior=-1,style=0){
- const state=lifeState(life),choices=life.picks.filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id].change.f);
+ const state=lifeState(life),choices=(life.v===3?life.picks.slice(0,6):life.picks).filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id].change.f);
  const weights=taste(rows),rand=rng(seed),explore=rand()<.22;
  const votes=Array(8).fill(0);
  for(const id of choices){const item=LIFE_ITEMS[id];votes[item.group]+=item.green?1:1.45}
@@ -971,7 +1008,63 @@ const LIFE_BITS = [
   ['tree','saint','I FUNDED A FOREST AND QUIT FLYING','I EXPECT MY STATUE TO BE LOCALLY SOURCED'],
   ['fan','mars','I LEFT A DESK FAN IN CHARGE OF EARTH','I HAVE A SIX-FLIGHT EXIT STRATEGY'],
   ['fan','bunker','YOU GET A DESK FAN','I GET A LUXURY DOOM BUNKER'],
-  ['fan','saint','I GAVE UP FLYING','MY DESK FAN IS STILL CLEARED FOR TAKEOFF']
+  ['fan','saint','I GAVE UP FLYING','MY DESK FAN IS STILL CLEARED FOR TAKEOFF'],
+
+  // The last act can call back to any of the 18 earlier decisions.
+  ['bike','freegan','I BIKE TO THE DUMPSTER FOR DINNER','FINALLY. A RECYCLING PROGRAM WITH PEDALS'],
+  ['truck','freegan','I BOUGHT A PICKUP TO HAUL GROCERIES','THE GROCERY STORE HAD ALREADY CHUCKED THEM'],
+  ['scooter','freegan','I RIDE MY SCOOTER TO THE DUMPSTER','THE HELMET DOUBLES AS A SALAD BOWL'],
+  ['vegan','freegan','MY VEGAN PODCAST HAS A NEW SPONSOR','THE DUMPSTER BEHIND WHOLE FOODS'],
+  ['steak','freegan','I CANCELED MY STEAK SUBSCRIPTION','I FOLLOW THE DELIVERY GUY TO THE DUMPSTER'],
+  ['burger','freegan','I STILL EAT AT THE DRIVE-THRU','I JUST USE THE BIG GREEN BOX OUT BACK'],
+  ['zoom','freegan','I WATCHED MY EX GET MARRIED ON ZOOM','I ATTENDED THE BUFFET IN THE DUMPSTER'],
+  ['wedding','freegan','I FLEW TO BALI FOR MY EX\'S WEDDING','CAUGHT THE BOUQUET IN THE DUMPSTER'],
+  ['train','freegan','I DROVE 500 MILES TO CATCH A TRAIN','MY DINING CAR IS A DUMPSTER'],
+  ['twins','freegan','I HAD TWINS AND TOOK UP DUMPSTER DIVING','THEY\'RE BOTH IN PRIVATE SCHOOL NOW'],
+  ['dog','freegan','I USED TO YELL AT MY DOG FOR EATING TRASH','NOW I YELL AT HIM TO SAVE ME SOME'],
+  ['baby','freegan','I BABYPROOFED THE TRASH CAN','THAT\'S MY FUCKING LUNCH'],
+  ['cult','freegan','I JOINED A SILENCE CULT AND EAT TRASH','THE RACCOONS CAN HEAR ME CHEW'],
+  ['rave','freegan','I WENT DUMPSTER DIVING AFTER THE RAVE','FINALLY. A BAGGIE WITH FOOD IN IT'],
+  ['yacht','freegan','I FLY TO YACHT PARTIES AND EAT TRASH','THE HORS D\'OEUVRES ARE FROM LAST TUESDAY'],
+  ['saint','freegan','I GAVE UP FLYING AND STARTED EATING TRASH','I MISS THE LEGROOM. THE FOOD\'S THE SAME'],
+  ['mars','freegan','I TRAIN FOR MARS BY EATING FROM A BIN','SEALED MEALS. HOSTILE ATMOSPHERE'],
+  ['bunker','freegan','MY LUXURY BUNKER HAS A WALK-IN PANTRY','THE CITY EMPTIES IT EVERY THURSDAY'],
+  ['bike','nuclear','I BIKE TO MY NUCLEAR POWER STARTUP','I\'M THE ONE WHO SHOWS UP SWEATING'],
+  ['truck','nuclear','I STARTED A NUCLEAR POWER COMPANY','MY PICKUP STILL RUNS ON DINOSAURS'],
+  ['scooter','nuclear','I RUN A NUCLEAR STARTUP AND A GAS SCOOTER','ONE OF THEM STARTS ON THE FIRST TRY'],
+  ['vegan','nuclear','I QUIT MEAT AND FOUNDED A NUCLEAR STARTUP','I TOLD YOU I\'M INTO PLANTS'],
+  ['steak','nuclear','I STARTED A NUCLEAR POWER COMPANY','I LIKE MY STEAK ONE ATOM PAST RARE'],
+  ['burger','nuclear','I BUILT A REACTOR FOR THE DRIVE-THRU','THE ICE CREAM MACHINE IS STILL BROKEN'],
+  ['zoom','nuclear','I WATCHED MY EX GET MARRIED ON ZOOM','THEN STARTED A COMPANY SPLITTING THINGS'],
+  ['wedding','nuclear','MY EX HAD A DESTINATION WEDDING IN BALI','I ANNOUNCED MY REACTOR DURING THE VOWS'],
+  ['train','nuclear','I DROVE 500 MILES TO CATCH A TRAIN','NOW INVEST IN MY NUCLEAR EFFICIENCY PLAN'],
+  ['twins','nuclear','I HAD TWINS AND FOUNDED A REACTOR COMPANY','I HAVE NO BUSINESS SPLITTING ANYTHING ELSE'],
+  ['dog','nuclear','I STARTED A NUCLEAR POWER COMPANY','MY CFO IS A GOOD BOY. YES HE IS.'],
+  ['baby','nuclear','I HAD A KID AND STARTED A NUCLEAR COMPANY','MY FIRST TWO MELTDOWNS WERE AT 3 AM'],
+  ['cult','nuclear','I JOINED A SILENCE CULT','INVESTORS LOVE MY NUCLEAR NDA'],
+  ['rave','nuclear','I STARTED A NUCLEAR COMPANY AFTER A RAVE','THE DJ SAID HE NEEDED MORE POWER'],
+  ['yacht','nuclear','MY YACHT CLUB BACKED MY NUCLEAR STARTUP','THEY THINK A SMALL REACTOR IS A DINGHY'],
+  ['saint','nuclear','I QUIT FLYING TO START A REACTOR COMPANY','MY PITCH IS THE ONLY THING IN THE AIR'],
+  ['mars','nuclear','I\'M STARTING A NUCLEAR POWER COMPANY','MY EXIT STRATEGY IS MARS'],
+  ['bunker','nuclear','I FOUNDED A NUCLEAR POWER COMPANY','THE BUNKER IS TERRIBLE FOR INVESTOR TOURS'],
+  ['bike','cool','I BIKE TO WORK AND BOUGHT COOLING CREDITS','ANYTHING BUT SHOWER AT THE OFFICE'],
+  ['truck','cool','I BOUGHT %C COOLING CREDITS','MY TRUCK ALREADY BLOCKS HALF THE SUN'],
+  ['scooter','cool','I RIDE A SCOOTER AND PAY TO DIM THE SUN','MY MID-LIFE CRISIS FINALLY HAS RANGE'],
+  ['vegan','cool','I BOUGHT %C COOLING CREDITS','MY VEGAN PODCAST IS STILL INSUFFERABLE'],
+  ['steak','cool','I PAY TO DIM THE SUN AND EAT STEAK DAILY','I LIKE MY PLANET MEDIUM RARE'],
+  ['burger','cool','I ADDED COOLING CREDITS TO MY BURGER','THEY STILL CHARGED EXTRA FOR ICE'],
+  ['zoom','cool','I MUTED MY EX\'S WEDDING ON ZOOM','NOW I\'M PAYING TO TURN DOWN THE SUN'],
+  ['wedding','cool','I FLEW TO MY EX\'S WEDDING IN BALI','THEN PAID TO RUIN THE LIGHTING'],
+  ['train','cool','I DROVE 500 MILES TO A TRAIN STATION','%C COOLING CREDITS AND WE\'RE STILL LATE'],
+  ['twins','cool','I GOT %C COOLING CREDITS FOR MY TWINS','THEY STILL FIGHT OVER THE THERMOSTAT'],
+  ['dog','cool','I BOUGHT %C COOLING CREDITS','MY DOG STILL WANTS THE WINDOW DOWN'],
+  ['baby','cool','I PAID TO DIM THE ENTIRE FUCKING SUN','THE BABY STILL WOKE UP AT FIVE'],
+  ['cult','cool','I TOOK THREE FLIGHTS TO A SILENCE CULT','NOW I\'M PAYING TO SHUT THE SUN UP'],
+  ['rave','cool','I PAID TO DIM THE SUN FOR A YEAR','THE FOREST RAVE WAS JUST GETTING GOOD'],
+  ['yacht','cool','I FLEW TO A YACHT FIVE TIMES','MY BAR TAB INCLUDES %C COOLING CREDITS'],
+  ['saint','cool','I QUIT FLYING AND BOUGHT COOLING CREDITS','I STILL HAVE A THING FOR THE STRATOSPHERE'],
+  ['mars','cool','I\'M TRAINING FOR MARS','I PAID TO TURN THE LIGHTS OFF ON EARTH'],
+  ['bunker','cool','I BOUGHT A BUNKER AND COOLING CREDITS','I\'M AIR CONDITIONING THE UPSTAIRS TOO']
 ];
 
 // Short noun phrases leave space for the format even on a phone.
@@ -996,19 +1089,26 @@ const LIFE_TITLES={
  fan:['MY DESK FAN','MINISTER FAN','A CABINET FAN'],
  mars:['MARS CAMP','MARS TRAINING','ASTRONAUT CAMP'],
  bunker:['MY BUNKER','A BUNKER SPA','DOOM IN LUXURY'],
- saint:['ZERO FLIGHTS','QUITTING PLANES','NO AIR TRAVEL']
+ saint:['ZERO FLIGHTS','QUITTING PLANES','NO AIR TRAVEL'],
+ freegan:['DUMPSTER DINNER','FREEGAN LIFE','TRASH BUFFET'],
+ nuclear:['NUCLEAR STARTUP','MY REACTOR','ATOMIC POWER'],
+ cool:['COOLING CREDITS','DIMMING THE SUN','SKY COOLING']
 };
 function lifeRoast(card,attempt=0){
  const roll=rng(card.seed+Math.imul(87319,attempt)),choose=pool=>pool[Math.floor(roll()*pool.length)];
  const {picks}=card.life;
  const active=new Set(picks.filter(id=>!picks.includes('saint')||!['wedding','cult','yacht'].includes(id)));
- const options=LIFE_BITS.filter(([a,b])=>active.has(a)&&active.has(b));
+ const ending=card.life.v===3?picks.at(-1):null;
+ const options=LIFE_BITS.filter(([a,b])=>active.has(a)&&active.has(b)&&(!ending||b===ending));
  const subject=id=>LIFE_ITEMS[id].group===BASE[card.art];
  // Lead with visual relevance. Odds favor an uncomfortable juxtaposition.
- const relevant=options.filter(([a,b])=>subject(a)||subject(b));
+ const relevant=options.filter(([a,b])=>subject(a)||(!ending&&subject(b)));
  const pool=attempt<3&&relevant.length?relevant:options;
  const tension=pool.filter(([a,b])=>LIFE_ITEMS[a].green!==LIFE_ITEMS[b].green);
- const [first,second,setup,punch]=choose(tension.length&&roll()<.78?tension:pool);
+ const [first,second,lead,tag]=choose(tension.length&&roll()<.78?tension:pool);
+ const credits=ending==='cool'?creditCount(card.mix):0;
+ const fill=text=>text.replace('%C COOLING CREDITS',credits+' COOLING CREDIT'+(credits===1?'':'S'));
+ const setup=fill(lead),punch=fill(tag);
  // The game displays these receipts next to the final image. Keep them in
  // the saved edition, even if the server needs several tries at a unique print.
  const caption=(top,bottom)=>({...card,top,bottom,pair:[first,second]});
@@ -1238,7 +1338,7 @@ async function deal(req,env){
   if(v.life!==undefined){
     if(!validLife(v.life))return bcJSON({error:'Invalid story'},400);
     const {seed,picks,slots}=v.life;
-    const canonical=v.life.v===2?{v:2,picks}:{seed,picks,slots}, state=lifeState(canonical);
+    const canonical=v.life.v===2||v.life.v===3?{v:v.life.v,picks}:{seed,picks,slots}, state=lifeState(canonical);
     if(state.mix.some((n,i)=>n!==mix[i]))return bcJSON({error:'Choices and footprint disagree'},400);
     config.life=canonical;
   }
@@ -1283,7 +1383,7 @@ async function serve(request,env,ctx){
   const page=await env.ASSETS.fetch(new Request(url.origin+(story?'/play':'/')));
   const title=escapeMeta(card?card.top+' / '+card.bottom:(story?'Be Cooler — Seven choices. One roast.':'Be Cooler — Your carbon footprint, roasted'));
   const pic=url.origin+(card?'/card/'+card.code+'.png':'/poster.png');
-  const meta='<meta property="og:title" content="'+title+'"><meta property="og:image" content="'+pic+'"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="512"><meta name="twitter:image" content="'+pic+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:image:alt" content="'+title+'"><meta property="og:url" content="'+escapeMeta(url.origin+path)+'">';
+  const meta='<base href="/"><meta property="og:title" content="'+title+'"><meta property="og:image" content="'+pic+'"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="512"><meta name="twitter:image" content="'+pic+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:image:alt" content="'+title+'"><meta property="og:url" content="'+escapeMeta(url.origin+path)+'">';
   const html=(await page.text()).replace('<!--SOCIAL-->',()=>meta).replace('<!--DEAL-->',()=>'<script id="dealt" type="application/json">'+JSON.stringify(card).replace(/</g,'\\u003c')+'</script>');
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
 }

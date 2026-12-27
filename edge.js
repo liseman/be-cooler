@@ -34,7 +34,7 @@ async function deal(req,env){
   if(v.life!==undefined){
     if(!validLife(v.life))return bcJSON({error:'Invalid story'},400);
     const {seed,picks,slots}=v.life;
-    const canonical=v.life.v===2?{v:2,picks}:{seed,picks,slots}, state=lifeState(canonical);
+    const canonical=v.life.v===2||v.life.v===3?{v:v.life.v,picks}:{seed,picks,slots}, state=lifeState(canonical);
     if(state.mix.some((n,i)=>n!==mix[i]))return bcJSON({error:'Choices and footprint disagree'},400);
     config.life=canonical;
   }
@@ -79,7 +79,7 @@ async function serve(request,env,ctx){
   const page=await env.ASSETS.fetch(new Request(url.origin+(story?'/play':'/')));
   const title=escapeMeta(card?card.top+' / '+card.bottom:(story?'Be Cooler — Seven choices. One roast.':'Be Cooler — Your carbon footprint, roasted'));
   const pic=url.origin+(card?'/card/'+card.code+'.png':'/poster.png');
-  const meta='<meta property="og:title" content="'+title+'"><meta property="og:image" content="'+pic+'"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="512"><meta name="twitter:image" content="'+pic+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:image:alt" content="'+title+'"><meta property="og:url" content="'+escapeMeta(url.origin+path)+'">';
+  const meta='<base href="/"><meta property="og:title" content="'+title+'"><meta property="og:image" content="'+pic+'"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="512"><meta name="twitter:image" content="'+pic+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:image:alt" content="'+title+'"><meta property="og:url" content="'+escapeMeta(url.origin+path)+'">';
   const html=(await page.text()).replace('<!--SOCIAL-->',()=>meta).replace('<!--DEAL-->',()=>'<script id="dealt" type="application/json">'+JSON.stringify(card).replace(/</g,'\\u003c')+'</script>');
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
 }

@@ -1,6 +1,6 @@
 // Chunky miniature props. Directions use x right, y up, z toward viewer.
 // Geometry is emitted once per kind, with the bottom of each model at y=0.
-function lifeToy(kind,box,ball,rod,rotor=()=>{}){
+function lifeToy(kind,box,ball,rod,rotor=()=>{},face=()=>{},rect=()=>{}){
   const ink='#17172c',navy='#263659',glass='#154675',chrome='#a6c8de',snow='#fffdf5',
     cream='#fff1cc',cyan='#7ceefe',blue='#1972f4',mint='#16d8c6',leaf='#129956',
     lime='#8bda2d',pink='#ff668b',red='#fc3338',berry='#ac1640',orange='#ff702f',
@@ -221,6 +221,77 @@ function lifeToy(kind,box,ball,rod,rotor=()=>{}){
     else{
       gem(0,1.011,.754,.129,.086,.042,ink);
       box(.066,.727,.769,.14,.17,.046,pink);
+    }
+  }else if(kind==='nuclear'){
+    // A pair of flared cooling towers. Each horizontal band follows the
+    // hyperboloid profile, including the open lip and its shadowed interior.
+    const bands=[
+      [0,.53,navy],[.12,.53,glass],[.19,.5,snow],[.41,.389,snow],
+      [.71,.309,snow],[.97,.29,red],[1.09,.297,snow],[1.23,.312,red],
+      [1.35,.335,snow],[1.46,.36,red],[1.52,.361,snow],
+      [1.52,.285,glass],[1.32,.24,navy],[1.32,0,navy]
+    ];
+    for(const side of sides){
+      const x=.47*side,k=side<0?.86:1,z=side<0?-.09:.07;
+      const pt=(i,j)=>[x+k*bands[j][1]*cos(i*PI/9),k*bands[j][0],z+k*bands[j][1]*sin(i*PI/9)];
+      for(let i=0;i<18;i++)for(let j=0;j<bands.length-1;j++){
+        const light=j===11?1.1:.88-.23*cos((i+.5)*PI/9);
+        rect(pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),bands[j][2],light);
+      }
+      for(let i=-2;i<=2;i++)box(x+i*k*.141,.087*k,z+k*.499,.052,.118*k,.019,cyan);
+    }
+    // Bright yellow radiation badge with three separate dark blades.
+    const badge=(a,r,z)=>[.47+r*cos(a),.661+r*sin(a),z];
+    for(let i=0;i<24;i++){
+      const a=i*PI/12,b=a+PI/12;
+      face(badge(0,0,.483),badge(a,.268,.483),badge(b,.268,.483),ink,1);
+      face(badge(0,0,.49),badge(a,.242,.49),badge(b,.242,.49),yellow,1);
+      if(i%8<4)rect(badge(a,.079,.495),badge(a,.205,.495),badge(b,.205,.495),badge(b,.079,.495),ink,1);
+    }
+    ball(.47,.661,.497,.049,.049,.024,ink,8,4);
+  }else if(kind==='freegan'){
+    // Open green dumpster, hinged ribbed lid and warning stripes.
+    for(const x of sides)for(const z of sides){
+      ball(.68*x,.089,.309*z,.093,.089,.089,ink,8,4);
+      box(.68*x,.156,.309*z,.07,.096,.07,chrome);
+    }
+    box(0,.497,0,1.68,.694,.867,'#05835c');
+    box(0,.837,0,1.79,.119,.966,'#04b875');
+    box(0,.903,0,1.68,.026,.828,ink);
+    box(0,1.242,-.427,1.75,.772,.069,navy);
+    for(let i=-4;i<=4;i++){
+      box(i*.176,1.255,-.375,.108,.609,.044,ink);
+      if(Math.abs(i)>1)box(i*.178,.446,.444,.061,.51,.043,'#19ad6b');
+    }
+    for(const s of sides){
+      box(s*.861,.575,-.003,.098,.21,.58,navy);
+      box(s*.861,.598,-.003,.123,.128,.517,yellow);
+      box(.542*s,.705,.468,.478,.122,.029,yellow);
+      for(let i=-1;i<=1;i++)rod(.542*s+i*.138-.047,.648,.486,.542*s+i*.138+.047,.762,.486,.029,ink);
+    }
+    // A white recycling triangle on the front panel.
+    const label=(a,r)=>[r*sin(a),.485+r*cos(a),.47];
+    for(let i=0;i<3;i++){
+      const a=i*2*PI/3,b=a+2*PI/3;
+      const p=label(a,.223),q=label(b,.223);
+      const along=(u,v)=>[mix(p[0],q[0],u)+v*(q[1]-p[1]),mix(p[1],q[1],u)-v*(q[0]-p[0]),.47];
+      function mix(x,y,u){return x+(y-x)*u}
+      rect(along(.03,-.065),along(.67,-.065),along(.67,.065),along(.03,.065),snow,1);
+      face(along(.65,-.17),along(.65,.17),along(.92,0),snow,1);
+    }
+    // Baguette, carrot, broccoli, corn and a tomato avalanche.
+    rod(-.37,.87,.04,-.737,1.58,.05,.143,sand);
+    bead(-.737,1.58,.05,.143,sand);
+    for(let i=0;i<3;i++)rod(-.704+.096*i,1.515-.16*i,.184,-.573+.096*i,1.48-.16*i,.184,.027,cream);
+    rod(.36,.93,-.06,.721,1.524,.017,.125,orange);
+    for(const s of sides)rod(.721,1.524,.017,.821+.126*s,1.766,.03,.064,leaf);
+    for(const s of sides)ball(-.103+s*.12,1.403,-.019,.183,.187,.185,leaf,8,4);
+    ball(-.102,1.535,.014,.17,.161,.15,'#2bc753',8,4);
+    ball(.341,1.29,.115,.173,.323,.169,yellow,8,4);
+    for(let i=-2;i<=2;i++){
+      const x=i*.308,y=.981+(i%2?.065:0);
+      ball(x,y,.281,.205,.217,.195,[lime,red,orange,red,lime][i+2],8,4);
+      if(i%2)for(const s of sides)gem(x+s*.052,y+.201,.289,.113,.067,.095,leaf);
     }
   }else if(kind==='rocket'){
     for(const s of sides){

@@ -336,3 +336,37 @@ test('a branching story saves the chosen route and roast evidence, including on 
  await post({...config,life:{v:2,picks:bad}},400);
  await post({...config,mix:[mix[0]+1,...mix.slice(1)]},400);
 });
+
+test('v3 stores and replays each ending, validates credit quantities and keeps duplicate plays distinct',async t=>{
+ const {post,request,lookup,reload}=setup(t);
+ const {yearPrompt,lifeDraw}=new Function(read('site/game.js')+'\n'+read('site/life.js')+'\nreturn {yearPrompt,lifeDraw}')();
+ const prefix=['vegan','wedding'];
+ while(prefix.length<6)prefix.push(yearPrompt(prefix).options[0].id);
+ const cards=[];
+ for(const id of ['freegan','nuclear','cool']){
+  const life={v:3,picks:[...prefix,id]},config=lifeDraw(life,420,[]);
+  const input={...config,life:{...life,privateNote:'ignore'},pair:['fake','pair']};
+  const first=await post(input),second=await post(input);
+  assert.notEqual(first.code,second.code);
+  assert.notEqual(first.top+'|'+first.bottom,second.top+'|'+second.bottom);
+  assert.ok(first.pair.includes(id));
+  for(const card of [first,second]){
+   assert.deepEqual(card.life,life);
+   assert.deepEqual(card.mix,config.mix);
+   assert.equal(new Set(card.pair).size,2);
+   assert.ok(card.pair.every(x=>life.picks.includes(x)));
+   cards.push(card);
+  }
+  await post({...config,mix:[...config.mix.slice(0,4),config.mix[4]+1]},400);
+  await post({...config,life:{v:2,picks:life.picks}},400);
+  await post({...config,life:{v:3,picks:[...prefix,'tree']}},400);
+  await post({...config,life:{v:3,picks:[...prefix.slice(0,5),id,prefix[5]]}},400);
+ }
+ reload();
+ for(const card of cards){
+  assert.deepEqual(await lookup(card.code),card);
+  const html=await(await request('/s/'+link+'/'+card.code)).text();
+  assert.deepEqual(JSON.parse(html.match(/<script id="dealt" type="application\/json">(.+?)<\/script>/)[1]),card);
+  assert.equal((await request('/card/'+card.code+'.png')).status,200);
+ }
+});

@@ -14,6 +14,9 @@ button:disabled{cursor:default}
 #steps i{width:22px;height:9px;background:#e4dece;border-radius:6px}
 #steps i.taken{background:#171610}#steps i.active{background:var(--yellow);box-shadow:0 0 0 1.5px var(--ink)}
 #carbonMeter{gap:8px;font-weight:620;color:#554f41}#carbonMeter b{color:var(--ink);font-size:16px;font-weight:870;font-variant-numeric:tabular-nums}
+#creditMeter{font-size:14px;font-weight:850;color:var(--ink);padding:4px 10px;background:#9defdb;border-radius:99px}
+.billDue .deal:last-child{background:#9defdb}
+.billDue #hint{max-width:680px;margin-inline:auto}
 #world{position:relative;isolation:isolate;aspect-ratio:2.38;background:#97e5f9;overflow:hidden;border:3px solid var(--ink);border-radius:22px;box-shadow:4px 5px 0 var(--ink);touch-action:pan-y;user-select:none}
 #sea{display:block;position:absolute;inset:0;height:100%;width:100%;cursor:grab}
 #sea:active{cursor:grabbing}
@@ -34,13 +37,24 @@ button:disabled{cursor:default}
 #deals.four .deal{padding:7px 12px}#deals.four canvas{width:49px}#deals.four b{font-size:18px}#deals.four small{margin-top:3px}
 .tools,#finishLinks{margin-top:13px;font-size:14px}
 .tools button,#finishLinks button,#finishLinks a{color:#564d43;padding:8px 1px;font-weight:750;text-decoration:underline;text-underline-offset:3px}
-#ending{display:grid;grid-template-columns:39% minmax(0,1fr);gap:22px 4%;margin:clamp(22px,6vh,58px) 0;align-items:center}
-#worldEnd #world{margin:19px auto;aspect-ratio:1.52}
+#ending{display:grid;grid-template-columns:41% minmax(0,1fr);gap:22px 4%;margin:clamp(14px,2.5svh,32px) 0;align-items:center}
+#score,#gift{min-width:0}
+#outcome{font-size:clamp(29px,min(4.1vw,4.8svh),46px)}
+#worldEnd #world{margin:15px auto 18px;aspect-ratio:1.72}
+#why{font-size:clamp(15px,1.9svh,17px)}
 #finishActions{gap:10px}#finishActions .raised{min-height:46px;font-size:16px;flex:1;padding:8px}
 #evidence{font-size:15px;margin-top:17px;text-align:center;font-weight:650}
 #evidence b{font-weight:880;background:linear-gradient(transparent 60%,#ffe075 60%)}
-#action{grid-column:1/-1;text-align:center;padding:13px 6px 20px;font-size:13px;color:#564d43}
-#act{color:var(--ink);font-weight:800;text-underline-offset:3px;margin-right:8px}
+#action{background:#b9f5e4;color:var(--ink);border:2px solid;border-radius:17px;padding:10px 14px 13px;margin:0 0 14px}
+#bill{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+#bill b{font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
+#explainBill{font-size:12px;gap:4px;text-decoration:underline;text-underline-offset:2px}
+#action h3{font:400 clamp(23px,3.15svh,31px)/1.14 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:-.3px;margin:3px 0 10px}
+#pivot{font-size:14px;line-height:1.23;font-weight:670;margin:-3px 0 11px}
+#gift .buttons.local{grid-template-columns:1fr}
+#act{display:flex;width:100%;justify-content:center;align-items:center;min-height:50px;padding:9px 4px;text-decoration:none;color:var(--ink);font-size:clamp(17px,2.05vw,21px);font-weight:940;letter-spacing:-.6px;text-align:center}
+#act:hover{background:#ffe979}
+#disclosure{display:block;margin-top:12px;font-size:12px;font-weight:550;line-height:1.3;color:#22463b}
 #body li span{float:right;font-weight:650}#body li.void{text-decoration:line-through}
 #body .line{margin-top:16px}
 #now{width:100%;aspect-ratio:1.5;border:3px solid var(--ink);border-radius:18px;box-shadow:4px 5px 0 var(--ink);display:block;background:#ffda38}
@@ -53,11 +67,13 @@ button:disabled{cursor:default}
 
 @media(max-width:880px){
  .deal{padding:10px 9px;gap:7px}.deal b{font-size:17px}.deal small{font-size:13px}.deal canvas{width:44px}
+ #action{padding:8px 10px 11px}#bill b{font-size:13px}#explainBill{font-size:11px}
  #gift .raised,#finishActions .raised{font-size:14px}
 }
 @media(max-width:710px){
  .bar{height:58px;width:94%}h1 span{font-size:27px}h1 img{width:43px}nav{font-size:13px;gap:13px}#help span{display:none}
  #table{width:min(93%,520px);margin-top:8px}#hud{font-size:12px;margin-bottom:6px}#progress{gap:8px}#steps{gap:3px}#steps i{width:10px;height:7px}
+ #creditMeter{font-size:12px;padding:3px 7px}#carbonMeter .annual{display:none}
  #carbonMeter{gap:5px;font-size:12px}#carbonMeter b{font-size:13px}#carbonMeter i{width:14px;height:14px}
  #world{aspect-ratio:1.52;border:2px solid;border-radius:15px;box-shadow:2px 3px}
  #reaction{bottom:6px;font-size:12px;padding:6px 10px}
@@ -66,12 +82,17 @@ button:disabled{cursor:default}
  .deal,#deals.four .deal{gap:10px;min-height:66px;padding:7px 10px;border:2px solid;box-shadow:2px 3px;border-radius:13px}
  .deal canvas,#deals.four canvas{width:48px}.deal b,#deals.four b{font-size:18px}.deal small,#deals.four small{margin-top:3px;font-size:13px}
  .tools{margin-top:9px;font-size:13px}
- #ending{display:flex;flex-direction:column-reverse;gap:16px;margin:17px auto 27px}
- #score,#gift{width:100%}#score{text-align:center}#worldEnd #world{max-width:338px;margin:13px auto}
- #evidence{margin:13px auto 9px;font-size:14px}#action{order:-1}#disclosure{display:block;margin:6px 12px}
+ #ending{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:12px auto 27px}
+ #score{display:contents}#outcome,#why{text-align:center}#why{font-size:14px}
+ #worldEnd #world{max-width:min(100%,370px);margin:11px auto 14px;aspect-ratio:1.75}
+ #gift{width:100%}#finishActions{order:2;margin-top:12px}
+ #action{margin-bottom:14px;padding:7px 13px 11px}#bill b{font-size:14px}#explainBill{font-size:12px}
+ #act{font-size:clamp(17px,5vw,21px);min-height:46px}#action h3{font-size:23px}
+ #evidence{margin:13px auto 9px;font-size:14px}
  .under{font-size:12px}#format{width:115px;max-width:115px}#gift .buttons{gap:7px;grid-template-columns:1fr 1fr 36px 36px;margin:13px auto}#gift .raised{font-size:13px;padding:4px 2px;min-height:41px}#gift i{width:16px;height:16px}
 }
 @media(max-width:455px){#steps{display:none}#progress{gap:0}}
 @media(max-width:370px){
+ #bill b{font-size:12px}#explainBill{font-size:11px}#action{padding-inline:9px}
  h1 span{font-size:23px}.bar nav{gap:8px}#progress{gap:0}#steps{display:none}.deal b{font-size:16px}.deal small{font-size:12px}
 }
