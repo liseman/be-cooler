@@ -132,7 +132,7 @@ function math(){
  openDialog('Your annual footprint','<p>You start with a regular meat diet. Each decision changes the bits of your year we can estimate.</p><table>'+
  [f+' round trips',Math.round(m*1000).toLocaleString('en-US')+' gas miles',DIET[d]+' diet',k+' kids’ meals'].map((v,i)=>'<tr><td>'+v+'</td><td>'+parts[i].toFixed(2)+' t</td></tr>').join('')+
  '<tr><td>Total</td><td>'+state.tons.toFixed(2)+' t CO₂e</td></tr></table><p>We use 4,000 km economy round trips, gas mileage and food. Each child adds 40% of your diet. Routes and distances are game assumptions. Pets, boats, buildings, trains, rockets and most purchases are outside this estimate.</p>'+
- '<p>Neither tree planting nor Cooling Credits subtract emissions. Any cooling is temporary and uncertain.</p>'+
+ '<p>Neither tree planting nor Cooling Credits subtract emissions.</p>'+
  '<a href="/mix?mix='+state.mix.join(',')+'">Inspect the numbers and sources ↗</a>');
 }
 function receipt(){
@@ -197,7 +197,7 @@ function finishRun(card=null){
  $('why').textContent=state.tons.toFixed(2)+' t CO₂e per year. '+(ending==='mars'?'Earth has declined your request for a reference.':ending==='bunker'?'Civilization ended. Room service didn’t.':'The planes are grounded. Your ego is at cruising altitude.');
  $('act').textContent=state.mix[4]?'Buy Cooling Credits ↗':'Fund reforestation ↗';
  $('act').href=state.mix[4]?'https://makesunsets.com/products/join-the-next-balloon-launch-and-cool-the-planet':'https://onetreeplanted.org/products/plant-trees';
- $('disclosure').textContent=state.mix[4]?'The creator co-founded Make Sunsets. Cooling is temporary and uncertain.':'One Tree Planted · Your emissions stay in the total.';
+ $('disclosure').textContent=state.mix[4]?'The creator co-founded Make Sunsets.':'One Tree Planted · Your emissions stay in the total.';
  $('tweak').href='/mix?mix='+state.mix.join(',');
  $('retry').textContent=card?'Play your own life':'Play again';
  $('details').textContent=card?'See choices':'My choices';
