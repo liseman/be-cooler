@@ -5,7 +5,7 @@ const ASSETS={fetch:r=>{
  let name=decodeURIComponent(new URL(r.url).pathname);
  if(name==='/')name='/index.html';if(name==='/play')name='/play.html';if(name==='/stats')name='/stats.html';
  if(!/^\/[a-zA-Z0-9_.\/-]+$/.test(name)||name.includes('..')||name==='/_worker.js'||!fs.existsSync('site'+name)||!fs.statSync('site'+name).isFile())return new Response('Missing',{status:404});
- const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',bin:'application/octet-stream',svg:'image/svg+xml',png:'image/png',webp:'image/webp',ttf:'font/ttf',woff:'font/woff'};
+ const mime={mp3:'audio/mpeg',html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',bin:'application/octet-stream',svg:'image/svg+xml',png:'image/png',webp:'image/webp',ttf:'font/ttf',woff:'font/woff'};
  return new Response(fs.readFileSync('site'+name),{headers:{'content-type':mime[name.split('.').pop()]||'text/plain'}})
 }};
 http.createServer(async(req,res)=>{

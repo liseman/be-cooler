@@ -38,3 +38,11 @@ input.quantity{cursor:text;font-variant-numeric:tabular-nums;min-width:41px;appe
 
 .story-link{font-weight:850;color:#2249bb;text-decoration:none;white-space:nowrap}
 @media(max-width:520px){.navtools .badge{display:none}.navtools{gap:9px}.story-link{font-size:13px}}
+
+#sharePanel{display:grid;gap:11px;text-align:center;justify-items:stretch}
+#sharePanel [hidden]{display:none!important}
+#sharePanel img{width:min(100%,40svh,330px);height:auto;border:2px solid;border-radius:12px;justify-self:center}
+#sharePanel p{font-size:16px;font-weight:680;line-height:1.35;text-wrap:balance;margin:3px auto}
+#sharePanel .raised{margin:0;width:100%;font-size:17px;min-height:45px}
+#sharePanel small{margin:3px auto 0;color:#554c3c;font-size:13px}
+#sound span{font:900 22px/1 DM,sans-serif}

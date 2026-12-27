@@ -38,7 +38,9 @@ Download a PNG, copy a replay link or open an X draft. Anyone who opens a shared
 
 ### Measuring the joke
 
-X opens an editable draft with a unique replay link and tag. Come back and paste the public post URL to verify it via X oEmbed, or report it separately. A match verifies that the tag or link appeared in a public post. It cannot prove who wrote it. Private posts, removed tags and players who never return may go uncounted. Anyone can see the dashboard without signing into X.
+**Share on X** captures the visible 768 × 512 meme as a PNG, including the roast. On devices with file sharing, choose X from the share menu to send the image, caption, replay link and tag together. Check the draft because some apps omit the text. On desktop, copy the image, open the prefilled draft and paste it into the post. You can also download the PNG and attach it with the photo button. The game never publishes for you.
+
+A draft counts when the system accepts a share or the X composer opens. The browser cannot tell which app you selected. Come back and paste the public post URL to verify it via X oEmbed, or report it separately. A match verifies that the tag or link appeared in a public post. It cannot prove who wrote it. Private posts, removed tags and players who never return may go uncounted. Anyone can see the dashboard without signing into X.
 
 - **Share rate** divides distinct browsers with a verified public post by distinct playing browsers. Drafts and self-reports appear separately.
 - **Attention** counts visits and remixes from other browser IDs once per link. Visitors can arrive through any channel. The game has no access to native X impressions or likes.
@@ -58,6 +60,10 @@ For each ending, the game rounds the full annual estimate up to the next whole c
 
 Every ending offers an optional link to a one-time Shopify checkout with the quantity filled in. Playing makes no purchase. You review the order and decide whether to pay at checkout. The mixer also links to [One Tree Planted](https://onetreeplanted.org/products/plant-trees) and [Amtrak](https://www.amtrak.com/home.html).
 
+### Music
+
+An original instrumental funk loop plays after the first tap, click or keystroke. The music button starts playback directly and toggles the music and effects together. Your browser remembers the setting. Backgrounding the page pauses playback.
+
 ### Run, test and deploy
 
 To try the story without a server, choose **Code → Download ZIP** on GitHub, extract it and open `site/play.html`. This local preview uses the bundled illustrations and browser text rendering. Posting, downloads, replay links and popularity data need the hosted version. The checkout link still opens the real store.
@@ -66,7 +72,7 @@ Use Node 24 from the repository root. Runtime assets and font licenses are bundl
 
 ```sh
 node build.cjs
-node --test backend.test.cjs deal.test.cjs life.test.cjs
+node --test backend.test.cjs deal.test.cjs life.test.cjs share.test.cjs music.test.cjs
 node serve.cjs
 ```
 
