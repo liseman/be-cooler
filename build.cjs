@@ -3,7 +3,7 @@ const read=f=>fs.readFileSync(f,'utf8');
 const files=['site/game.js','site/ink.js','png.js','site/life.js','site/zingers.js','backend.js','edge.js'];
 fs.copyFileSync('png.js','site/png.js');
 fs.writeFileSync('site/_worker.js',files.map(read).join('\n'));
-// Use the actual island renderer for the game preview, including the two choice platforms.
+// Use the actual 3D scene from a playable route for the social preview.
 const scene=new Function(read('site/toys.js')+'\n'+read('site/island.js')+'\nreturn lifeScene;')();
 const width=1024,height=512;
 const chunk=(label,bytes)=>{
@@ -23,5 +23,5 @@ const raster={
  }
 };
 scene({width:width*2,height:height*2,getContext:mode=>mode==='2d'?raster:null}).render({
- time:0,heat:.47,angle:.18,items:['cow',null,'bike',null,'tv',null,'dog'],options:['yacht','disco']
+ time:1.5,heat:.82,angle:0,picks:['steak','dog','bike','wedding','yacht','sky'],credits:50,progress:1
 });

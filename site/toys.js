@@ -1,6 +1,6 @@
 // Chunky miniature props. Directions use x right, y up, z toward viewer.
 // Geometry is emitted once per kind, with the bottom of each model at y=0.
-function lifeToy(kind,box,ball,rod){
+function lifeToy(kind,box,ball,rod,rotor=()=>{}){
   const ink='#17172c',navy='#263659',glass='#154675',chrome='#a6c8de',snow='#fffdf5',
     cream='#fff1cc',cyan='#7ceefe',blue='#1972f4',mint='#16d8c6',leaf='#129956',
     lime='#8bda2d',pink='#ff668b',red='#fc3338',berry='#ac1640',orange='#ff702f',
@@ -379,12 +379,14 @@ function lifeToy(kind,box,ball,rod){
     box(0,.066,0,.579,.132,.53,leaf);
     rod(0,.1,0,0,.957,0,.098,snow);
     box(0,.957,0,.26,.209,.407,blue);
+    rotor(true);
     for(let i=0;i<3;i++){
       const a=i*PI*2/3+.229;
       for(const [start,end,r,c] of [[.027,.463,.071,snow],[.463,.599,.055,red]]){
         rod(start*sin(a),.961+start*cos(a),.242,end*sin(a),.961+end*cos(a),.243,r,c);
       }
     }
+    rotor(false);
     ball(0,.963,.274,.137,.137,.128,gold,8,4);
   }else if(kind==='disco'){
     box(0,.107,0,1.342,.214,.778,navy);
@@ -400,6 +402,87 @@ function lifeToy(kind,box,ball,rod){
       for(const y of [.223,.591])gem(s*.801,y,.184,.149,.149,.049,y>.3?yellow:pink);
     }
     gem(0,1.469,0,.152,.123,.147,cyan);
+  }else if(kind==='bush'||kind==='flowers'){
+    for(let i=-1;i<=1;i++){
+      ball(i*.233,.24-.04*i*i,0,.235,.264-.041*i*i,.246,i?leaf:lime,7,3);
+      if(kind==='flowers'){
+        gem(i*.23,.366,.157,.115,.121,.099,i<0?pink:i?yellow:red);
+        gem(i*.23,.39,.241,.057,.052,.044,snow);
+      }
+    }
+  }else if(kind==='mail'){
+    box(0,.5,0,.117,1,.117,bark);
+    box(0,1,0,.402,.372,.652,blue);
+    ball(0,1.18,0,.204,.127,.355,blue,6,4);
+    box(0,1.1,.334,.327,.226,.028,navy);
+    box(-.21,1.3,0,.05,.66,.064,red);
+    box(-.21,1.55,.12,.05,.167,.235,red);
+    box(0,1,.473,.327,.026,.31,snow);
+  }else if(kind==='beachBall'){
+    ball(0,.29,0,.29,.29,.29,red,8,5);
+    ball(0,.29,0,.312,.168,.31,yellow,8,4);
+  }else if(kind==='diner'){
+    box(0,.54,0,1.75,1.07,1.09,red);
+    box(0,.609,.554,1.43,.493,.06,navy);
+    box(0,.381,.61,1.71,.073,.263,yellow);
+    box(0,.15,.562,1.71,.124,.032,cream);
+    for(let i=-4;i<=4;i++)box(i*.21,1,.657,.207,.216,.61,i%2?snow:red);
+    box(0,1.103,0,1.97,.092,1.33,yellow);
+  }else if(kind==='bench'){
+    for(const side of sides){
+      for(const j of sides)box(.61*side,.291,j*.34,.11,.577,.129,bark);
+      box(.61*side,.23,0,.115,.135,1.37,orange);
+      box(0,.318,side*.691,1.67,.097,.26,'#d46737');
+    }
+    for(let i=-1;i<=1;i++)box(0,.619,.291*i,1.697,.124,.269,i?sand:'#ef9853');
+    gem(.49,.714,0,.316,.04,.298,snow);
+    box(-.478,.807,-.114,.172,.247,.172,red);
+    box(-.45,.971,-.11,.03,.171,.03,cream);
+  }else if(kind==='resident'||kind==='rider'){
+    const skin='#efa56b';
+    for(const s of sides){
+      if(kind==='resident'){
+        box(.129*s,.285,0,.16,.34,.159,skin);
+        box(.129*s,.123,.048,.206,.193,.287,red);
+        box(.129*s,.044,.055,.212,.08,.29,snow);
+      }
+      rod(.189*s,.786,.024,.352*s,.532,.15,.104,mint);
+      gem(.372*s,.488,.182,.111,.119,.113,skin);
+      box(.105*s,.693,.186,.066,.085,.034,yellow);
+    }
+    box(0,.416,0,.478,.192,.346,navy);
+    box(0,.696,0,.46,.437,.354,mint);
+    ball(0,1.204,.036,.408,.383,.387,skin,10,6);
+    gem(0,1.098,.401,.076,.073,.063,'#e38155');
+    sunglasses(0,1.194,.424,.948);
+    rod(-.078,1.012,.375,.037,1.006,.371,.021,ink);
+    rod(.037,1.006,.371,.099,1.047,.389,.021,ink);
+    if(kind==='resident'){
+      ball(0,1.48,0,.524,.058,.52,gold,10,4);
+      ball(0,1.52,0,.371,.209,.369,yellow,10,4);
+      ball(0,1.535,0,.376,.044,.374,red,10,4);
+    }else ball(0,1.482,0,.455,.212,.452,red,10,4);
+  }else if(kind==='villa'){
+    box(0,.52,0,1.84,1.013,1.162,cream);
+    box(0,.089,0,1.87,.153,1.192,'#ffac72');
+    box(0,1.032,0,1.99,.142,1.332,'#cd3a36');
+    for(let i=0;i<7;i++)box(0,1.127+i*.073,0,2.04-i*.118,.083,1.385-i*.187,i%2?'#ff4823':'#f33224');
+    box(.574,1.269,-.249,.202,.676,.219,'#ed6642');
+    box(.574,1.612,-.249,.277,.111,.246,cream);
+    box(0,.416,.601,.409,.835,.056,navy);
+    box(0,.38,.633,.327,.76,.048,mint);
+    box(0,.562,.659,.228,.194,.032,glass);
+    gem(.107,.347,.668,.039,.04,.038,gold);
+    for(const s of sides){
+      const x=s*.536;
+      box(x,.561,.591,.438,.451,.066,snow);
+      box(x,.571,.63,.344,.336,.034,glass);
+      box(x-.05,.678,.65,.154,.027,.019,cyan);
+      box(x,.571,.65,.035,.371,.029,cream);
+      box(x,.309,.676,.441,.092,.159,'#c04c29');
+      for(let j=-1;j<=1;j++)gem(x+j*.131,.374,.691,.085,.061,.07,j?pink:leaf);
+      box(.923*s,.565,.084,.034,.46,.414,glass);
+      box(.924*s,.565,.084,.04,.49,.036,cream);
+    }
   }
 }
-

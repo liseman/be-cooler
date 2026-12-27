@@ -1,73 +1,158 @@
-// A reproducible deck. Share links preserve the original offers, picks and board.
-// Mix units are annual round trips, thousands of gas miles, diet tier, children, credits.
-const LIFE_FUN=32, LIFE_CAP=8;
-const LIFE_ROUNDS=[
- ['The commute','How do you get to work?','bike','truck','scooter'],
- ['The diet','What are you having?','vegan','steak','burger'],
- ['The destination wedding','Your ex is getting married. In Bali.','zoom','wedding','train'],
- ['The bloodline','Who inherits this mess?','dog','twins','baby'],
- ['The spiritual awakening','Where do you find yourself?','rave','yacht','cult'],
- ['The god complex','Who gets to touch the thermostat?','tree','sky','fan'],
- ['The end of the world','Civilization called. It’s leaving.','saint','mars','bunker']
+// One path is an ordered list of decisions. Both clients replay the same rules.
+const LIFE_FAMILIES=[
+ ['bike','truck','scooter'],['vegan','steak','burger'],['zoom','wedding','train'],
+ ['dog','twins','baby'],['rave','yacht','cult'],['tree','sky','fan'],['saint','mars','bunker']
 ];
-// [toy, name, subheading, fun, virtue (1) / vice (0), artwork category, mix changes]
+function habit(name,group,green,change={}){return {name,group,green,change}}
 const LIFE_ITEMS={
- bike:['bike','Become a bike guy','Zero gas. Your coworkers get the smell.',2,1,5,{}],
- truck:['truck','Buy a truck for one','12,000 miles. The bed stays immaculate.',7,0,2,{m:12}],
- scooter:['scooter','Scoot until it rains','3,000 gas miles and a humiliating helmet.',4,0,2,{m:3}],
- vegan:['salad','Go vegan. Start a podcast.','Save a cow. Lose the group chat.',2,1,5,{d:0}],
- steak:['cow','Subscribe to a cow','Steak at every meal. Even the smoothies.',7,0,1,{d:5}],
- burger:['burger','Marry the drive-thru','Regular meat. The cashier knows your vows.',5,0,1,{d:4}],
- zoom:['tv','Cry on Zoom','Zero flights. Stay muted during the vows.',1,1,0,{}],
- wedding:['jet','Fly in with a hotter date','Two round trips. The dress rehearsal counts.',5,0,3,{f:2}],
- train:['train','Crash the local reception','Take the train. Drive 500 miles to the station.',3,1,2,{m:.5}],
- twins:['stroller','Manufacture a carpool','Two kids. Twice the tiny chicken nuggets.',6,0,4,{k:2}],
- dog:['dog','End the dynasty','Get a dog. Leave the house to him.',2,1,0,{}],
- baby:['bus','Make one taxpayer','One kid. The pension system thanks you.',4,0,4,{k:1}],
- cult:['tent','Join a silence cult','Fly to three retreats. Never shut up about them.',5,0,3,{f:3}],
- rave:['disco','Rave in the woods','500 gas miles. The trees know your secrets.',3,1,2,{m:.5}],
- yacht:['yacht','Heal on a yacht','Five flights. Your guru takes Amex.',8,0,3,{f:5}],
- tree:['tree','Adopt a forest','Fund restoration. Insist they name it after you.',3,1,5,{}],
- sky:['sun','Buy a dimmer for the sun','8 Cooling Credits. Your CO₂ stays put.',4,0,6,{c:8}],
- fan:['fan','Give the fan a promotion','Appoint a desk fan Secretary of Climate.',3,1,0,{}],
- saint:['windmill','Cancel every flight','Even the wedding. Give back the flight fun.',3,1,5,{cancel:true}],
- mars:['rocket','Train to flee to Mars','Six flights to astronaut camp. No return policy.',10,0,3,{f:6}],
- bunker:['palace','Buy a luxury bunker','3,000 gas miles. The apocalypse has a spa.',6,0,2,{m:3}]
+ vegan:habit('Vegan podcast',5,true,{d:0}),burger:habit('Drive-thru diet',1,false,{d:4}),steak:habit('Steak subscription',1,false,{d:5}),
+ bike:habit('Bike commute',5,true),truck:habit('Giant pickup',2,false,{m:12}),scooter:habit('Gas scooter',2,false,{m:3}),
+ wedding:habit('Bali wedding',3,false,{f:2}),train:habit('Wedding train',2,true,{m:.5}),zoom:habit('Wedding on Zoom',0,true),
+ dog:habit('Rescue dog',0,true),twins:habit('Twins',4,false,{k:2}),baby:habit('One kid',4,false,{k:1}),
+ rave:habit('Forest rave',2,true,{m:.5}),yacht:habit('Yacht parties',3,false,{f:5}),cult:habit('Silence cult',3,false,{f:3}),
+ tree:habit('Reforestation',5,true),sky:habit('Cooling Credits',6,false,{c:8}),fan:habit('Desk fan',0,true),
+ saint:habit('Flight ban',5,true,{cancel:true}),mars:habit('Mars training',3,false,{f:6}),bunker:habit('Luxury bunker',2,false,{m:3})
 };
-function lifeOffers(seed,i){
- const [, ,low,high,alt]=LIFE_ROUNDS[i],rand=rng((seed^Math.imul(i+1,9973))>>>0);
- // First play always contrasts different impulses. Later hands vary the price of temptation.
+function lifeState({picks,v}){
+ // Compare the first decision with a regular meat diet. Mileage is in thousands.
+ const mix=[0,0,4,0,0];
+ for(const id of picks){
+   const a=LIFE_ITEMS[id].change;
+   if(a.cancel)mix[0]=0;
+   mix[0]+=a.f||0;mix[1]+=a.m||0;mix[2]=a.d??mix[2];mix[3]+=a.k||0;mix[4]+=a.c||0;
+   if(v===2){
+     // The retreat changes the scale of the Thermostat Fund.
+     if(id==='sky')mix[4]=picks.includes('yacht')?50:picks.includes('cult')?12:8;
+     // A pickup opens the farther bunker supply route.
+     if(id==='bunker'&&picks.includes('truck'))mix[1]+=3;
+   }
+ }
+ return {mix,tons:Math.round(footprint(mix).total*100)/100};
+}
+function lifePrompt(picks){
+ const has=id=>picks.includes(id),last=picks.at(-1);
+ const q=(question,hint,...options)=>({question,hint,options:options.map(([id,label,sub])=>({id,label,sub}))});
+ if(!picks.length)return q('What’s for dinner?','Pick one. Your world changes with every choice. Seven decisions get you roasted.',
+  ['vegan','Go vegan','Start a podcast before the tofu cools.'],
+  ['burger','Live at the drive-thru','The cashier knows your blood type.'],
+  ['steak','Subscribe to a cow','A steak a day. Free shipping.']);
+ if(picks.length===1){
+   if(last==='vegan')return q('How do you blow the savings?','Going vegan saved 1.67 tons a year. Your podcast already has a sponsor.',
+    ['wedding','Fly to Bali','Upstage your ex at their wedding.'],
+    ['truck','Buy a huge pickup','That tofu won’t haul itself.'],
+    ['twins','Have twins','Double your audience.'],
+    ['bike','Keep the savings','Cycle to work. Tell everyone twice.']);
+   if(last==='burger')return q('They won’t serve pedestrians.','The drive-thru gave you a lifetime discount. They insist you arrive on wheels.',
+    ['bike','Pedal up to the window','Do the engine noise yourself.'],
+    ['truck','Buy a lifted pickup','Look down on the menu. Literally.'],
+    ['scooter','Get a gas scooter','The milkshake goes in the helmet.']);
+   return q('Who gets the other half?','You bought a whole cow. The freezer is full and the butcher wants his driveway back.',
+    ['dog','Adopt the hungriest dog','He signs for the steak deliveries.'],
+    ['baby','Make a tiny carnivore','Start a family plan.'],
+    ['truck','Buy a pickup','Turn the commute into a meat route.']);
+ }
+ const diet=has('vegan')?'tofu':has('steak')?'ribeye':'drive-thru fries';
+ const heir=has('twins')?'the twins':has('baby')?'the baby':'the dog';
+ const ride=has('bike')?'bike':has('truck')?'pickup':'scooter';
+ 
+ const hasFamily=LIFE_FAMILIES[3].some(has),hasTravel=LIFE_FAMILIES[2].some(has);
+ // Decisions 2–4 form a braid. Each branch resolves a different problem next.
+ if(picks.length===2){
+   switch(last){
+    case 'wedding':return q('Your hot date wants a family.','You flew to Bali to make your ex jealous. Now your date is browsing school districts.',
+     ['twins','Go straight to twins','Buy the family pack of tofu.'],['dog','Adopt a dog together','He gets both your last names.'],['baby','Make one new listener','Launch the parenting podcast.']);
+    case 'twins':return q('How do you move the fan club?','Two vegan babies. Four hundred pounds of crap. One daycare across town.',
+     ['bike','Get a cargo bike','Install two screaming GPS units.'],['truck','Buy a monster truck','The stroller gets its own lane.']);
+    case 'baby':return q('Your ex invited the baby to Bali.','You’re the plus-one. The baby has strong opinions on the airline menu.',
+     ['zoom','Stay on Zoom','Mute everything except the chewing.'],['wedding','Fly to the wedding','Request a bassinet and a ribeye.'],['train','Take the reception train','Test the quiet car.']);
+    case 'dog':return q('The dog got a job at the butcher’s.','He earns more than you do. How are you getting him to work?',
+     ['scooter','Buy a scooter with a sidecar','He insists on driving.'],['bike','Bike him to work','Give his steak its own basket.'],['truck','Get the company pickup','His name goes on the door.']);
+    case 'bike':return q('Who rides in the basket?',has('vegan')?'Your vegan podcast needs a cohost who can’t quit.':'The drive-thru offers a family meal. You’ll need a family.',
+     ['dog','Adopt a rescue dog','He works for '+diet+'.'],['baby','Have one kid','Install a tiny bike seat.'],['twins','Have twins','Turn the bike into a minivan.']);
+    case 'scooter':return q('Your ex is getting married in Bali.','The scooter doesn’t float. Your ex has generously offered to put a laptop on a chair.',
+     ['zoom','Accept the chair','Join on Zoom from the drive-thru.'],['wedding','Fly to Bali twice','The rehearsal needs closure too.']);
+    case 'truck':return q('You bought a truck for '+diet+'.',has('vegan')?'The bed is empty. Your subscribers demand evidence that you need it.':'The passenger seat has a better healthcare plan than you do. Who gets it?',
+     ['twins','Manufacture a carpool','Have twins. Claim the HOV lane.'],['dog','Get a huge dog','His emotional support vehicle.'],['baby','Have one kid','Justify the extended cab.']);
+   }
+ }
+ if(picks.length===3){
+   if(!hasTravel){
+     const hook=has('twins')?'The invite says no kids. Your '+ride+' seats two of them.':{baby:'Your baby has a passport before it has teeth.',dog:'Your dog ate the invitation. You memorized it first.',bike:'Your dog can’t pedal across the Pacific.',truck:'Your dog wants to expense the trip.',scooter:'The dog’s sidecar won’t fit in the overhead bin.'}[last];
+     const remote=['zoom','Crash it on Zoom','Put '+heir+' on the big screen.'];
+     const local=['train','Take the train','Drive 500 miles to catch it for the local reception.'];
+     const air=['wedding','Fly to Bali twice','Bring a hotter date to both ceremonies.'];
+     const offers=has('twins')?[remote,air]:has('dog')?[air,local,remote]:[local,air];
+     return q('Your ex is getting married in Bali.',hook,...offers);
+   }
+   if(!hasFamily){
+     return last==='zoom'?q('You forgot to mute yourself.','Everyone heard you say “I could start a better family by Tuesday.” It’s Monday.',
+      ['dog','Adopt a dog tonight','He gets your ex’s side of the bed.'],['twins','Commit to twins','Get two little witnesses.']):
+      q('Your Bali date wants commitment.','Your scooter was a hit. Your date has drawn up a seating chart.',
+       ['baby','Have a baby','Your scooter gets a sidecar.'],['dog','Adopt a dog','Buy him matching goggles.']);
+   }
+   const hook={dog:'Your dog is too big for the Bali tote bag.',baby:'The baby refuses to ride in a podcast tote bag.',twins:'The twins are too big to share a suitcase.',zoom:'Your baby just ate the Zoom cable. Back to the office.',wedding:'You came home with a baby, jet lag and no car seat.',train:'The conductor banned your baby for life.'}[last];
+   return q('How do you get around now?',hook,
+    ['bike','Pedal a cargo bike','Leg day. Every day.'],['truck','Get the giant pickup','Seat '+heir+' above the traffic.'],
+    ...(has('twins')?[]:[['scooter','Buy a scooter','Put '+heir+' in a sidecar.']]));
+ }
+ if(picks.length===4){
+   const rave=['rave','Rave in the woods','Drive 500 miles for a little peace.'];
+   const cult=['cult','Join a silence cult','Fly to three retreats. Never shut up about it.'];
+   const yacht=['yacht','Find yourself on a yacht','Five round trips to the same boat.'];
+   const [hook,...options]={
+    wedding:['You saw your ex move on in Bali. Your therapist suggests a small change of scenery.',yacht,cult],
+    zoom:['Your ex muted you on Zoom. Do you go louder or pay to stay muted?',rave,cult],
+    train:['You drove 500 miles to catch a train. You deserve a drink somewhere wildly inconvenient.',rave,yacht],
+    twins:['The twins found a drum kit. You can still hear them from the driveway.',cult,rave],
+    baby:['The baby sleeps in 11-minute shifts. Your therapist says to try a retreat.',cult,yacht],
+    dog:['The dog got custody of the bed. You need a new place to sleep.',yacht,rave],
+    truck:['The pickup got stuck in a parking garage. You’re ready to become a boat person.',yacht,rave],
+    scooter:['You just overtook a marriage counselor on your scooter. He yelled “get help.”',cult,rave],
+    bike:['You’ve been hauling '+heir+' uphill on a bike. It’s time to let somebody else sweat.',rave,yacht,cult]
+   }[last];
+   return q('Pick your midlife crisis.',hook,...options);
+ }
+ if(picks.length===5){
+   const sky=['sky','Buy a dimmer for the sun','Simulate '+(last==='yacht'?50:last==='cult'?12:8)+' Cooling Credits. The CO₂ stays.'];
+   const fan=['fan','Appoint a desk fan','Your climate secretary has three speeds.'];
+   const trees=['tree','Fund a new forest','Demand naming rights to every tree.'];
+   if(last==='rave')return q('The woods are suing you.','Your rave kept 40,000 trees awake. They’ll settle out of court for shade.',trees,sky);
+   if(last==='cult')return q('The cult made you a prophet.','You stayed silent through three retreats. Your followers demand a miracle before lunch.',sky,fan,trees);
+   return q('Your yacht club wants the ocean colder.','Five flights to the boat earned you a seat on the climate committee. What’s your plan?',fan,sky);
+ }
+ if(picks.length===6){
+   const {mix:[flights,,,,credits]}=lifeState({v:2,picks});
+   const mars=['mars','Train to flee to Mars','Six flights to astronaut camp. Pack the '+diet+'.'];
+   const bunker=['bunker','Build a luxury bunker','A private spa. A '+(has('truck')?'6,000':'3,000')+'-mile annual supply run.'];
+   const stay=['saint',flights?'Cancel every flight':'Ban flying for life',flights?'Refund '+flights+' round trips. Rewind the travel chaos.':'Build a turbine. Preach from the roof.'];
+   if(last==='sky')return q('The sun has filed for divorce.',credits+' Cooling Credits later, it wants the house. Who gets custody of '+heir+'?',
+     ['mars','Take '+heir+' to Mars','Six flights to astronaut camp.'],['bunker','Move underground with '+heir,bunker[2]],...(flights?[['saint','Cancel every flight','Refund '+flights+' round trips for joint custody.']]:[]));
+   if(last==='tree')return q('Your forest voted you out.','The trees investigated your '+ride+' and your habit of eating '+diet+'. They demand a concession.',stay,bunker);
+   return q('The fan staged a coup.','Your climate secretary just declared martial law. You have ten minutes to get '+heir+' out.',mars,['saint','Turn the fan into a turbine','Ground all '+flights+' round trips. Put the dictator to work.']);
+ }
+ throw Error('Story complete');
+}
+// Historical cards keep their stored caption and mix. Only their old offer
+// order and shape are needed to validate them, including on a reroll.
+function legacyOffers(seed,i){
+ const [low,high,alt]=LIFE_FAMILIES[i],rand=rng((seed^Math.imul(i+1,9973))>>>0);
  const options=i===5?[rand()<.5?low:alt,high]:[low,rand()<.68?high:alt];
  return rand()<.5?options:options.reverse();
 }
-function lifeLinks(board,slot,id){
- return [board[(slot+6)%7],board[(slot+1)%7]].filter(x=>x&&LIFE_ITEMS[x][4]!==LIFE_ITEMS[id][4]).length;
-}
-function lifeState(life){
- const {picks,slots}=life,board=Array(7).fill(null),mix=[0,0,0,0,0];
- let fun=0,links=0,airFun=0;
- for(const [i,id] of picks.entries()){
-   const item=LIFE_ITEMS[id],a=item[6];
-   if(a.cancel){mix[0]=0;fun-=airFun}
-   if(a.f){mix[0]+=a.f;airFun+=item[3]}
-   mix[1]+=a.m||0;mix[2]=a.d??mix[2];mix[3]+=a.k||0;mix[4]+=a.c||0;
-   fun+=item[3];links+=lifeLinks(board,slots[i],id);board[slots[i]]=id;
- }
- fun+=links;
- const tons=Math.round(footprint(mix).total*100)/100,over=tons>LIFE_CAP,short=fun<LIFE_FUN;
- return {board,mix,fun,links,tons,over,short,won:!short&&!over};
-}
 function validLife(life){
- if(!life||!Number.isInteger(life.seed)||life.seed<0||life.seed>4294967295||
-    !Array.isArray(life.picks)||!Array.isArray(life.slots)||life.picks.length!==7||life.slots.length!==7)return false;
- return life.picks.every((id,i)=>lifeOffers(life.seed,i).includes(id))&&new Set(life.slots).size===7&&life.slots.every(n=>Number.isInteger(n)&&n>=0&&n<7);
+ if(!life||!Array.isArray(life.picks)||life.picks.length!==7)return false;
+ const {v,picks,seed,slots}=life;
+ if(v===2)return seed===undefined&&slots===undefined&&Array.from(picks).every((id,i)=>
+   typeof id==='string'&&lifePrompt(picks.slice(0,i)).options.some(o=>o.id===id));
+ return v===undefined&&Number.isInteger(seed)&&seed>=0&&seed<=4294967295&&
+   Array.isArray(slots)&&slots.length===7&&new Set(slots).size===7&&slots.every(n=>Number.isInteger(n)&&n>=0&&n<7)&&
+   Array.from(picks).every((id,i)=>legacyOffers(seed,i).includes(id));
 }
 function lifeDraw(life,seed,rows,prior=-1,style=0){
- const state=lifeState(life),choices=life.picks.filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id][6].f);
+ const state=lifeState(life),choices=life.picks.filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id].change.f);
  const weights=taste(rows),rand=rng(seed),explore=rand()<.22;
  const votes=Array(8).fill(0);
- for(const id of choices){const item=LIFE_ITEMS[id];votes[item[5]]+=item[3]*(item[4]?1:1.3)}
- // Prefer the subject the player actually chose. Existing plays still influence the art.
+ for(const id of choices){const item=LIFE_ITEMS[id];votes[item.group]+=item.green?1:1.45}
  const odds=BASE.map((base,i)=>votes[base]*(i<8?.28:1)*(i===prior?0:1)*(explore?1:weights[i]));
  let cursor=rand()*odds.reduce((a,b)=>a+b,0);
  const art=odds.findIndex(w=>(cursor-=w)<0);

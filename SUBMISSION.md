@@ -1,19 +1,21 @@
 # Be Cooler
 
-You bike to work. You also fly to Bali to watch your ex get married. Build a life on a tiny 3D island, squeeze 32 fun out of 8 tons of CO₂e and get roasted for the compromises.
+You went vegan. Fly to your ex’s wedding in Bali or buy a giant pickup to haul the tofu? Watch seven bad decisions reshape your 3D world, then get roasted for two of them.
 
 ## How to play
 
-Pick one of two bad ideas each round. Put a vice next to a virtue for extra fun. By the seventh decision, you might be trying to save your ass with a luxury bunker. Share the meme and see if a friend can beat you with the same dilemmas.
+Pick dinner. Watch your neighborhood change. Every choice changes what happens next. The drive-thru won’t serve pedestrians, so you need wheels. Take the bike and they make you do the engine noise.
+
+After seven choices, the game makes a meme and shows which two decisions got you roasted. Change the ending or send the evidence to a friend.
 
 ## How I made it
 
-I asked Codex to turn my footprint into a game. We built a rotating island with 24 low-poly models in JavaScript and WebGL. Where you put the pieces can win or lose the game. The punchline comes from two decisions you kept. Pick the bike and the drive-thru and you might get “I bike to the drive-thru. They make me do the engine noise.”
+I asked Codex to make the tradeoffs themselves the game. We built a coastal neighborhood in JavaScript and WebGL, then gave it a story with 780 paths from dinner to a crisis. The steak subscription can get your dog a job at the butcher’s. A forest rave can get you sued by 40,000 trees.
 
-The game remixes 114 illustrated scenes. Verified X posts and the visits and remixes they attract influence future artwork and formats.
+We wrote 186 jokes about specific pairs of choices. Have twins and buy Cooling Credits and you might get “I had twins and paid to dim the sun. The blackout curtains weren’t enough.” The game remixes 114 illustrations. Verified X posts, visits and remixes influence future artwork and caption styles.
 
 ## Creative prompt, condensed
 
-Make increasingly absurd lifestyle tradeoffs the actual 3D game. Roast me based on my choices. Make it personal, politically incorrect and interesting. Above all, don’t be boring.
+Make each increasingly absurd choice depend on my previous ones and visibly change the 3D world. Roast me based on what I actually chose. Above all, don’t be boring.
 
 I co-founded Make Sunsets. The game links to our Cooling Credits and to One Tree Planted. Neither subtracts emissions from your total.

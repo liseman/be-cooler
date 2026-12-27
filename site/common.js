@@ -57,7 +57,7 @@ function confirmShare(id){
 }
 $('twitter').onclick=()=>{
  if(!requireCard())return;
- const id=randomCode(6),url=replayURL(id),body=current.top+'\n'+current.bottom+'\n\n'+(current.life?'Beat my '+lifeState(current.life).fun+' fun on an 8-ton budget.':'Roast your footprint.')+' #bc'+id;
+ const id=randomCode(6),url=replayURL(id),body=current.top+'\n'+current.bottom+'\n\n'+(current.life?'My year in '+lifeState(current.life).tons.toFixed(2)+' tons. What’s yours?':'Roast your footprint.')+' #bc'+id;
  const intent=new URL('https://twitter.com/intent/tweet');intent.search=new URLSearchParams({text:body,url});
  const win=window.open('about:blank','_blank');if(!win){toast('Allow pop-ups to open the X composer.');return}
  win.opener=null;win.location.href=intent.href;save('last',id);

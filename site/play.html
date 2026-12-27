@@ -1,50 +1,40 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Be Cooler — Can you have it all?</title>
-<meta name="description" content="Seven life choices. One tiny island. Build a life worth living under eight tons, then get roasted for the compromises you made.">
-<meta property="og:type" content="website"><meta property="og:description" content="Seven choices. One island. How much fun can you have on eight tons a year?"><meta name="twitter:card" content="summary_large_image">
+<title>Be Cooler — Seven choices. One roast.</title>
+<meta name="description" content="Choose your dinner. Watch your neighborhood change. Seven questionable decisions later, get roasted for the life you built.">
+<meta property="og:type" content="website"><meta property="og:description" content="One plate of tofu. Seven increasingly bad decisions. A roast you can send to your friends."><meta name="twitter:card" content="summary_large_image">
 <!--SOCIAL-->
 <link rel="icon" href="/logo.svg"><link rel="preload" href="/anton.ttf" as="font" crossorigin><link rel="preload" href="/dm.woff" as="font" crossorigin>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/decisions.css">
 </head><body>
 <header><div class="bar">
 <h1><img src="/logo.svg" alt=""><span>BE COOLER</span></h1>
-<nav><a id="mixLink" href="/mix">Your mix</a><button id="help" aria-label="How to play"><i data-ico="info"></i><span>How to play</span></button><button id="sound" aria-label="Turn sound off"></button></nav>
+<nav><a id="mixLink" href="/mix">My numbers</a><button id="help" aria-label="How to play"><i data-ico="info"></i><span>How to play</span></button><button id="sound" aria-label="Turn sound off"></button></nav>
 </div></header>
 <main id="table">
-<section id="hud" aria-label="Your targets">
-  <button id="funMeter" class="target fun"><i data-ico="bolt"></i><span><b>Fun</b> <strong id="joy">0</strong> / 32</span><span class="track"><i></i></span></button>
-  <div class="round"><b id="roundName">THE COMMUTE</b><span id="step">1 / 7</span></div>
-  <button id="carbonMeter" class="target heat"><i data-ico="info"></i><span><b>CO₂e</b> <strong id="cost">0.90</strong> / 8 t</span><span class="track"><i></i></span></button>
-</section>
 <section id="turn">
-<div id="ask"><h2 id="question"></h2><p id="hint"></p></div>
-<div id="world">
-  <canvas id="sea" width="1200" height="530" aria-label="Your 3D island. Drag to rotate. Use the choices below, or tap a model."></canvas>
-  <div id="pickers"></div>
-  <div id="floating" hidden></div>
-  <div id="islandHint">↔ Drag to rotate</div>
-  <button id="spinL" class="orbit" aria-label="Rotate island left">‹</button>
-  <button id="spinR" class="orbit" aria-label="Rotate island right">›</button>
-</div>
-<div id="deals"></div>
-<div id="place" hidden><button id="back">↶ Change pick</button><b id="spotHelp"></b><button id="bestSpot" class="raised yellow">Best spot</button></div>
-<div class="tools">
-  <button id="undo">↶ Undo</button>
-  <button id="receipt">Your choices</button>
-  <button id="new">New life ↻</button>
-</div>
+  <div id="hud">
+    <div id="progress"><b id="step"></b><span id="steps" aria-hidden="true"></span></div>
+    <button id="carbonMeter" title="See your footprint calculation"><span>Annual footprint</span><b><span id="cost"></span> t CO₂e</b> <i data-ico="info"></i></button>
+  </div>
+  <div id="world"><canvas id="sea" width="1200" height="500" role="img" aria-label="Your neighborhood"></canvas><span id="reaction" hidden></span></div>
+  <div id="ask"><h2 id="question" tabindex="-1"></h2><p id="hint"></p></div>
+  <div id="deals"></div>
+  <div class="tools">
+   <button id="undo">↶ Undo</button><button id="receipt">How to play</button><button id="new">Start over ↻</button>
+  </div>
 </section>
 <section id="ending" hidden>
   <div id="score">
-    <h2 id="outcome"></h2><p id="why"></p>
-    <div id="islandEnd"></div>
-    <div id="finishActions"><button id="retry" class="raised yellow">Play again</button><button id="details" class="raised">See choices</button></div>
-    <button id="rewind">↶ Rewind last choice</button>
+    <h2 id="outcome" tabindex="-1">Your roast</h2>
+    <p id="why"></p>
+    <div id="worldEnd"></div>
+    <div id="finishActions"><button id="retry" class="raised yellow">Play again</button><button id="details" class="raised">See my choices</button></div>
   </div>
   <div id="gift">
     <canvas id="now" width="768" height="512" role="img" aria-label="Rendering your meme"></canvas>
+    <p id="evidence" hidden></p>
     <div class="buttons">
       <button class="raised yellow" id="again"><i data-ico="die"></i>Roast again</button>
       <button class="raised dark" id="twitter" disabled><i data-ico="x"></i>Share on X</button>
@@ -52,7 +42,7 @@
       <button class="raised" id="download" disabled aria-label="Download meme" title="Download meme"><i data-ico="save"></i></button>
     </div>
     <div class="under"><label>Format <select id="format" aria-label="Meme format"></select></label><span id="printID"></span></div>
-    <div id="finishLinks"><a id="tweak" href="/mix">Edit these habits</a><button id="repeat">Same dilemmas ↗</button></div>
+    <div id="finishLinks"><a id="tweak" href="/mix">Edit these habits</a><button id="repeat">Change the ending ↶</button></div>
   </div>
   <div id="action"><a id="act" target="_blank" rel="noopener noreferrer"></a> <span id="disclosure"></span></div>
 </section>

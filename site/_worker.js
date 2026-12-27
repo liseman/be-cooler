@@ -602,76 +602,161 @@ async function socialPNG(env, origin, card) {
   }});
 }
 
-// A reproducible deck. Share links preserve the original offers, picks and board.
-// Mix units are annual round trips, thousands of gas miles, diet tier, children, credits.
-const LIFE_FUN=32, LIFE_CAP=8;
-const LIFE_ROUNDS=[
- ['The commute','How do you get to work?','bike','truck','scooter'],
- ['The diet','What are you having?','vegan','steak','burger'],
- ['The destination wedding','Your ex is getting married. In Bali.','zoom','wedding','train'],
- ['The bloodline','Who inherits this mess?','dog','twins','baby'],
- ['The spiritual awakening','Where do you find yourself?','rave','yacht','cult'],
- ['The god complex','Who gets to touch the thermostat?','tree','sky','fan'],
- ['The end of the world','Civilization called. It’s leaving.','saint','mars','bunker']
+// One path is an ordered list of decisions. Both clients replay the same rules.
+const LIFE_FAMILIES=[
+ ['bike','truck','scooter'],['vegan','steak','burger'],['zoom','wedding','train'],
+ ['dog','twins','baby'],['rave','yacht','cult'],['tree','sky','fan'],['saint','mars','bunker']
 ];
-// [toy, name, subheading, fun, virtue (1) / vice (0), artwork category, mix changes]
+function habit(name,group,green,change={}){return {name,group,green,change}}
 const LIFE_ITEMS={
- bike:['bike','Become a bike guy','Zero gas. Your coworkers get the smell.',2,1,5,{}],
- truck:['truck','Buy a truck for one','12,000 miles. The bed stays immaculate.',7,0,2,{m:12}],
- scooter:['scooter','Scoot until it rains','3,000 gas miles and a humiliating helmet.',4,0,2,{m:3}],
- vegan:['salad','Go vegan. Start a podcast.','Save a cow. Lose the group chat.',2,1,5,{d:0}],
- steak:['cow','Subscribe to a cow','Steak at every meal. Even the smoothies.',7,0,1,{d:5}],
- burger:['burger','Marry the drive-thru','Regular meat. The cashier knows your vows.',5,0,1,{d:4}],
- zoom:['tv','Cry on Zoom','Zero flights. Stay muted during the vows.',1,1,0,{}],
- wedding:['jet','Fly in with a hotter date','Two round trips. The dress rehearsal counts.',5,0,3,{f:2}],
- train:['train','Crash the local reception','Take the train. Drive 500 miles to the station.',3,1,2,{m:.5}],
- twins:['stroller','Manufacture a carpool','Two kids. Twice the tiny chicken nuggets.',6,0,4,{k:2}],
- dog:['dog','End the dynasty','Get a dog. Leave the house to him.',2,1,0,{}],
- baby:['bus','Make one taxpayer','One kid. The pension system thanks you.',4,0,4,{k:1}],
- cult:['tent','Join a silence cult','Fly to three retreats. Never shut up about them.',5,0,3,{f:3}],
- rave:['disco','Rave in the woods','500 gas miles. The trees know your secrets.',3,1,2,{m:.5}],
- yacht:['yacht','Heal on a yacht','Five flights. Your guru takes Amex.',8,0,3,{f:5}],
- tree:['tree','Adopt a forest','Fund restoration. Insist they name it after you.',3,1,5,{}],
- sky:['sun','Buy a dimmer for the sun','8 Cooling Credits. Your CO₂ stays put.',4,0,6,{c:8}],
- fan:['fan','Give the fan a promotion','Appoint a desk fan Secretary of Climate.',3,1,0,{}],
- saint:['windmill','Cancel every flight','Even the wedding. Give back the flight fun.',3,1,5,{cancel:true}],
- mars:['rocket','Train to flee to Mars','Six flights to astronaut camp. No return policy.',10,0,3,{f:6}],
- bunker:['palace','Buy a luxury bunker','3,000 gas miles. The apocalypse has a spa.',6,0,2,{m:3}]
+ vegan:habit('Vegan podcast',5,true,{d:0}),burger:habit('Drive-thru diet',1,false,{d:4}),steak:habit('Steak subscription',1,false,{d:5}),
+ bike:habit('Bike commute',5,true),truck:habit('Giant pickup',2,false,{m:12}),scooter:habit('Gas scooter',2,false,{m:3}),
+ wedding:habit('Bali wedding',3,false,{f:2}),train:habit('Wedding train',2,true,{m:.5}),zoom:habit('Wedding on Zoom',0,true),
+ dog:habit('Rescue dog',0,true),twins:habit('Twins',4,false,{k:2}),baby:habit('One kid',4,false,{k:1}),
+ rave:habit('Forest rave',2,true,{m:.5}),yacht:habit('Yacht parties',3,false,{f:5}),cult:habit('Silence cult',3,false,{f:3}),
+ tree:habit('Reforestation',5,true),sky:habit('Cooling Credits',6,false,{c:8}),fan:habit('Desk fan',0,true),
+ saint:habit('Flight ban',5,true,{cancel:true}),mars:habit('Mars training',3,false,{f:6}),bunker:habit('Luxury bunker',2,false,{m:3})
 };
-function lifeOffers(seed,i){
- const [, ,low,high,alt]=LIFE_ROUNDS[i],rand=rng((seed^Math.imul(i+1,9973))>>>0);
- // First play always contrasts different impulses. Later hands vary the price of temptation.
+function lifeState({picks,v}){
+ // Compare the first decision with a regular meat diet. Mileage is in thousands.
+ const mix=[0,0,4,0,0];
+ for(const id of picks){
+   const a=LIFE_ITEMS[id].change;
+   if(a.cancel)mix[0]=0;
+   mix[0]+=a.f||0;mix[1]+=a.m||0;mix[2]=a.d??mix[2];mix[3]+=a.k||0;mix[4]+=a.c||0;
+   if(v===2){
+     // The retreat changes the scale of the Thermostat Fund.
+     if(id==='sky')mix[4]=picks.includes('yacht')?50:picks.includes('cult')?12:8;
+     // A pickup opens the farther bunker supply route.
+     if(id==='bunker'&&picks.includes('truck'))mix[1]+=3;
+   }
+ }
+ return {mix,tons:Math.round(footprint(mix).total*100)/100};
+}
+function lifePrompt(picks){
+ const has=id=>picks.includes(id),last=picks.at(-1);
+ const q=(question,hint,...options)=>({question,hint,options:options.map(([id,label,sub])=>({id,label,sub}))});
+ if(!picks.length)return q('What’s for dinner?','Pick one. Your world changes with every choice. Seven decisions get you roasted.',
+  ['vegan','Go vegan','Start a podcast before the tofu cools.'],
+  ['burger','Live at the drive-thru','The cashier knows your blood type.'],
+  ['steak','Subscribe to a cow','A steak a day. Free shipping.']);
+ if(picks.length===1){
+   if(last==='vegan')return q('How do you blow the savings?','Going vegan saved 1.67 tons a year. Your podcast already has a sponsor.',
+    ['wedding','Fly to Bali','Upstage your ex at their wedding.'],
+    ['truck','Buy a huge pickup','That tofu won’t haul itself.'],
+    ['twins','Have twins','Double your audience.'],
+    ['bike','Keep the savings','Cycle to work. Tell everyone twice.']);
+   if(last==='burger')return q('They won’t serve pedestrians.','The drive-thru gave you a lifetime discount. They insist you arrive on wheels.',
+    ['bike','Pedal up to the window','Do the engine noise yourself.'],
+    ['truck','Buy a lifted pickup','Look down on the menu. Literally.'],
+    ['scooter','Get a gas scooter','The milkshake goes in the helmet.']);
+   return q('Who gets the other half?','You bought a whole cow. The freezer is full and the butcher wants his driveway back.',
+    ['dog','Adopt the hungriest dog','He signs for the steak deliveries.'],
+    ['baby','Make a tiny carnivore','Start a family plan.'],
+    ['truck','Buy a pickup','Turn the commute into a meat route.']);
+ }
+ const diet=has('vegan')?'tofu':has('steak')?'ribeye':'drive-thru fries';
+ const heir=has('twins')?'the twins':has('baby')?'the baby':'the dog';
+ const ride=has('bike')?'bike':has('truck')?'pickup':'scooter';
+ 
+ const hasFamily=LIFE_FAMILIES[3].some(has),hasTravel=LIFE_FAMILIES[2].some(has);
+ // Decisions 2–4 form a braid. Each branch resolves a different problem next.
+ if(picks.length===2){
+   switch(last){
+    case 'wedding':return q('Your hot date wants a family.','You flew to Bali to make your ex jealous. Now your date is browsing school districts.',
+     ['twins','Go straight to twins','Buy the family pack of tofu.'],['dog','Adopt a dog together','He gets both your last names.'],['baby','Make one new listener','Launch the parenting podcast.']);
+    case 'twins':return q('How do you move the fan club?','Two vegan babies. Four hundred pounds of crap. One daycare across town.',
+     ['bike','Get a cargo bike','Install two screaming GPS units.'],['truck','Buy a monster truck','The stroller gets its own lane.']);
+    case 'baby':return q('Your ex invited the baby to Bali.','You’re the plus-one. The baby has strong opinions on the airline menu.',
+     ['zoom','Stay on Zoom','Mute everything except the chewing.'],['wedding','Fly to the wedding','Request a bassinet and a ribeye.'],['train','Take the reception train','Test the quiet car.']);
+    case 'dog':return q('The dog got a job at the butcher’s.','He earns more than you do. How are you getting him to work?',
+     ['scooter','Buy a scooter with a sidecar','He insists on driving.'],['bike','Bike him to work','Give his steak its own basket.'],['truck','Get the company pickup','His name goes on the door.']);
+    case 'bike':return q('Who rides in the basket?',has('vegan')?'Your vegan podcast needs a cohost who can’t quit.':'The drive-thru offers a family meal. You’ll need a family.',
+     ['dog','Adopt a rescue dog','He works for '+diet+'.'],['baby','Have one kid','Install a tiny bike seat.'],['twins','Have twins','Turn the bike into a minivan.']);
+    case 'scooter':return q('Your ex is getting married in Bali.','The scooter doesn’t float. Your ex has generously offered to put a laptop on a chair.',
+     ['zoom','Accept the chair','Join on Zoom from the drive-thru.'],['wedding','Fly to Bali twice','The rehearsal needs closure too.']);
+    case 'truck':return q('You bought a truck for '+diet+'.',has('vegan')?'The bed is empty. Your subscribers demand evidence that you need it.':'The passenger seat has a better healthcare plan than you do. Who gets it?',
+     ['twins','Manufacture a carpool','Have twins. Claim the HOV lane.'],['dog','Get a huge dog','His emotional support vehicle.'],['baby','Have one kid','Justify the extended cab.']);
+   }
+ }
+ if(picks.length===3){
+   if(!hasTravel){
+     const hook=has('twins')?'The invite says no kids. Your '+ride+' seats two of them.':{baby:'Your baby has a passport before it has teeth.',dog:'Your dog ate the invitation. You memorized it first.',bike:'Your dog can’t pedal across the Pacific.',truck:'Your dog wants to expense the trip.',scooter:'The dog’s sidecar won’t fit in the overhead bin.'}[last];
+     const remote=['zoom','Crash it on Zoom','Put '+heir+' on the big screen.'];
+     const local=['train','Take the train','Drive 500 miles to catch it for the local reception.'];
+     const air=['wedding','Fly to Bali twice','Bring a hotter date to both ceremonies.'];
+     const offers=has('twins')?[remote,air]:has('dog')?[air,local,remote]:[local,air];
+     return q('Your ex is getting married in Bali.',hook,...offers);
+   }
+   if(!hasFamily){
+     return last==='zoom'?q('You forgot to mute yourself.','Everyone heard you say “I could start a better family by Tuesday.” It’s Monday.',
+      ['dog','Adopt a dog tonight','He gets your ex’s side of the bed.'],['twins','Commit to twins','Get two little witnesses.']):
+      q('Your Bali date wants commitment.','Your scooter was a hit. Your date has drawn up a seating chart.',
+       ['baby','Have a baby','Your scooter gets a sidecar.'],['dog','Adopt a dog','Buy him matching goggles.']);
+   }
+   const hook={dog:'Your dog is too big for the Bali tote bag.',baby:'The baby refuses to ride in a podcast tote bag.',twins:'The twins are too big to share a suitcase.',zoom:'Your baby just ate the Zoom cable. Back to the office.',wedding:'You came home with a baby, jet lag and no car seat.',train:'The conductor banned your baby for life.'}[last];
+   return q('How do you get around now?',hook,
+    ['bike','Pedal a cargo bike','Leg day. Every day.'],['truck','Get the giant pickup','Seat '+heir+' above the traffic.'],
+    ...(has('twins')?[]:[['scooter','Buy a scooter','Put '+heir+' in a sidecar.']]));
+ }
+ if(picks.length===4){
+   const rave=['rave','Rave in the woods','Drive 500 miles for a little peace.'];
+   const cult=['cult','Join a silence cult','Fly to three retreats. Never shut up about it.'];
+   const yacht=['yacht','Find yourself on a yacht','Five round trips to the same boat.'];
+   const [hook,...options]={
+    wedding:['You saw your ex move on in Bali. Your therapist suggests a small change of scenery.',yacht,cult],
+    zoom:['Your ex muted you on Zoom. Do you go louder or pay to stay muted?',rave,cult],
+    train:['You drove 500 miles to catch a train. You deserve a drink somewhere wildly inconvenient.',rave,yacht],
+    twins:['The twins found a drum kit. You can still hear them from the driveway.',cult,rave],
+    baby:['The baby sleeps in 11-minute shifts. Your therapist says to try a retreat.',cult,yacht],
+    dog:['The dog got custody of the bed. You need a new place to sleep.',yacht,rave],
+    truck:['The pickup got stuck in a parking garage. You’re ready to become a boat person.',yacht,rave],
+    scooter:['You just overtook a marriage counselor on your scooter. He yelled “get help.”',cult,rave],
+    bike:['You’ve been hauling '+heir+' uphill on a bike. It’s time to let somebody else sweat.',rave,yacht,cult]
+   }[last];
+   return q('Pick your midlife crisis.',hook,...options);
+ }
+ if(picks.length===5){
+   const sky=['sky','Buy a dimmer for the sun','Simulate '+(last==='yacht'?50:last==='cult'?12:8)+' Cooling Credits. The CO₂ stays.'];
+   const fan=['fan','Appoint a desk fan','Your climate secretary has three speeds.'];
+   const trees=['tree','Fund a new forest','Demand naming rights to every tree.'];
+   if(last==='rave')return q('The woods are suing you.','Your rave kept 40,000 trees awake. They’ll settle out of court for shade.',trees,sky);
+   if(last==='cult')return q('The cult made you a prophet.','You stayed silent through three retreats. Your followers demand a miracle before lunch.',sky,fan,trees);
+   return q('Your yacht club wants the ocean colder.','Five flights to the boat earned you a seat on the climate committee. What’s your plan?',fan,sky);
+ }
+ if(picks.length===6){
+   const {mix:[flights,,,,credits]}=lifeState({v:2,picks});
+   const mars=['mars','Train to flee to Mars','Six flights to astronaut camp. Pack the '+diet+'.'];
+   const bunker=['bunker','Build a luxury bunker','A private spa. A '+(has('truck')?'6,000':'3,000')+'-mile annual supply run.'];
+   const stay=['saint',flights?'Cancel every flight':'Ban flying for life',flights?'Refund '+flights+' round trips. Rewind the travel chaos.':'Build a turbine. Preach from the roof.'];
+   if(last==='sky')return q('The sun has filed for divorce.',credits+' Cooling Credits later, it wants the house. Who gets custody of '+heir+'?',
+     ['mars','Take '+heir+' to Mars','Six flights to astronaut camp.'],['bunker','Move underground with '+heir,bunker[2]],...(flights?[['saint','Cancel every flight','Refund '+flights+' round trips for joint custody.']]:[]));
+   if(last==='tree')return q('Your forest voted you out.','The trees investigated your '+ride+' and your habit of eating '+diet+'. They demand a concession.',stay,bunker);
+   return q('The fan staged a coup.','Your climate secretary just declared martial law. You have ten minutes to get '+heir+' out.',mars,['saint','Turn the fan into a turbine','Ground all '+flights+' round trips. Put the dictator to work.']);
+ }
+ throw Error('Story complete');
+}
+// Historical cards keep their stored caption and mix. Only their old offer
+// order and shape are needed to validate them, including on a reroll.
+function legacyOffers(seed,i){
+ const [low,high,alt]=LIFE_FAMILIES[i],rand=rng((seed^Math.imul(i+1,9973))>>>0);
  const options=i===5?[rand()<.5?low:alt,high]:[low,rand()<.68?high:alt];
  return rand()<.5?options:options.reverse();
 }
-function lifeLinks(board,slot,id){
- return [board[(slot+6)%7],board[(slot+1)%7]].filter(x=>x&&LIFE_ITEMS[x][4]!==LIFE_ITEMS[id][4]).length;
-}
-function lifeState(life){
- const {picks,slots}=life,board=Array(7).fill(null),mix=[0,0,0,0,0];
- let fun=0,links=0,airFun=0;
- for(const [i,id] of picks.entries()){
-   const item=LIFE_ITEMS[id],a=item[6];
-   if(a.cancel){mix[0]=0;fun-=airFun}
-   if(a.f){mix[0]+=a.f;airFun+=item[3]}
-   mix[1]+=a.m||0;mix[2]=a.d??mix[2];mix[3]+=a.k||0;mix[4]+=a.c||0;
-   fun+=item[3];links+=lifeLinks(board,slots[i],id);board[slots[i]]=id;
- }
- fun+=links;
- const tons=Math.round(footprint(mix).total*100)/100,over=tons>LIFE_CAP,short=fun<LIFE_FUN;
- return {board,mix,fun,links,tons,over,short,won:!short&&!over};
-}
 function validLife(life){
- if(!life||!Number.isInteger(life.seed)||life.seed<0||life.seed>4294967295||
-    !Array.isArray(life.picks)||!Array.isArray(life.slots)||life.picks.length!==7||life.slots.length!==7)return false;
- return life.picks.every((id,i)=>lifeOffers(life.seed,i).includes(id))&&new Set(life.slots).size===7&&life.slots.every(n=>Number.isInteger(n)&&n>=0&&n<7);
+ if(!life||!Array.isArray(life.picks)||life.picks.length!==7)return false;
+ const {v,picks,seed,slots}=life;
+ if(v===2)return seed===undefined&&slots===undefined&&Array.from(picks).every((id,i)=>
+   typeof id==='string'&&lifePrompt(picks.slice(0,i)).options.some(o=>o.id===id));
+ return v===undefined&&Number.isInteger(seed)&&seed>=0&&seed<=4294967295&&
+   Array.isArray(slots)&&slots.length===7&&new Set(slots).size===7&&slots.every(n=>Number.isInteger(n)&&n>=0&&n<7)&&
+   Array.from(picks).every((id,i)=>legacyOffers(seed,i).includes(id));
 }
 function lifeDraw(life,seed,rows,prior=-1,style=0){
- const state=lifeState(life),choices=life.picks.filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id][6].f);
+ const state=lifeState(life),choices=life.picks.filter(id=>!life.picks.includes('saint')||!LIFE_ITEMS[id].change.f);
  const weights=taste(rows),rand=rng(seed),explore=rand()<.22;
  const votes=Array(8).fill(0);
- for(const id of choices){const item=LIFE_ITEMS[id];votes[item[5]]+=item[3]*(item[4]?1:1.3)}
- // Prefer the subject the player actually chose. Existing plays still influence the art.
+ for(const id of choices){const item=LIFE_ITEMS[id];votes[item.group]+=item.green?1:1.45}
  const odds=BASE.map((base,i)=>votes[base]*(i<8?.28:1)*(i===prior?0:1)*(explore?1:weights[i]));
  let cursor=rand()*odds.reduce((a,b)=>a+b,0);
  const art=odds.findIndex(w=>(cursor-=w)<0);
@@ -684,17 +769,17 @@ const LIFE_BITS = [
   ['bike','vegan','I CYCLE TO WORK AND HOST A VEGAN PODCAST','MY LEGS ARE TIRED. YOUR EARS ARE WORSE'],
   ['bike','steak','I PEDAL TO WORK ON A STEAK DIET','MY BIKE RUNS ON 100% GRASS-FED ME'],
   ['bike','burger','I BIKE TO THE DRIVE-THRU','THEY MAKE ME DO THE ENGINE NOISE'],
-  ['truck','vegan','MY TRUCK GETS EIGHT MILES A GALLON','MY VEGAN PODCAST GETS SEVEN LISTENS'],
-  ['truck','steak','I GET STEAK DELIVERED TO MY DOOR','FINALLY A JOB FOR THE TRUCK BED'],
+  ['truck','vegan','MY PICKUP HAS SIX SEATS','THAT\'S TWICE MY VEGAN PODCAST AUDIENCE'],
+  ['truck','steak','I BOUGHT A TRUCK TO HAUL A COW','THE STEAK BOX FITS IN THE GLOVE BOX'],
   ['truck','burger','MY TRUCK IS TOO TALL FOR THE DRIVE-THRU','I HAD TO WALK. I\'M SUING'],
-  ['scooter','vegan','MY SCOOTER HAS A SILENT MOTOR','SO YOU CAN HEAR MY VEGAN PODCAST'],
+  ['scooter','vegan','I RECORD MY VEGAN PODCAST ON A SCOOTER','THE ENGINE GETS BETTER REVIEWS'],
   ['scooter','steak','I DOWNSIZED TO A SCOOTER','MY DINNER STILL WEIGHS HALF A TON'],
   ['scooter','burger','I SCOOT TO THE DRIVE-THRU','I STILL HAVE GAS AFTER LUNCH'],
 
-  ['bike','wedding','I BIKE TO WORK TO SAVE THE PLANET','I FLEW TO BALI TO WATCH MY EX KISS'],
+  ['bike','wedding','I PEDAL TO WORK TO SAVE THE PLANET','I FLEW TO BALI TO RUIN MY EX\'S WEDDING'],
   ['bike','train','I BIKED TO WORK. TOOK THE WEDDING TRAIN','I SWEAT THROUGH TWO SUITS FOR THE PLANET'],
-  ['bike','zoom','I BIKE TO WORK BUT ZOOM INTO WEDDINGS','MY BOSS WON. LOVE LOST'],
-  ['truck','zoom','I REFUSED TO FLY TO A WEDDING','I BURN THE SAME FUEL GETTING TO WORK'],
+  ['bike','zoom','I BIKED HOME FOR MY EX\'S ZOOM WEDDING','I BLAMED THE WIND FOR THE TEARS'],
+  ['truck','zoom','I WATCHED MY EX GET MARRIED ON ZOOM','ONLY PLACE I COULD PARK THE DAMN TRUCK'],
   ['truck','wedding','I LEFT MY TRUCK HOME FOR THE BALI WEDDING','THEY WOULD NOT LET ME CHECK IT'],
   ['truck','train','I TOOK THE TRAIN TO A WEDDING','MY TRUCK WAS TOO WIDE FOR THE AISLE'],
   ['scooter','zoom','MY SCOOTER MADE IT TO WORK','I ONLY MADE IT TO THE WEDDING IN 720P'],
@@ -706,8 +791,8 @@ const LIFE_BITS = [
   ['bike','baby','I HAD A BABY AND KEPT CYCLING','MY BIKE HAS A REAR-FACING SCREAMER'],
   ['truck','twins','I NEEDED TWINS TO JUSTIFY MY TRUCK','THE BACK SEAT IS FINALLY AT CAPACITY'],
   ['truck','dog','I BOUGHT A GIANT TRUCK FOR MY DOG','HE STILL SITS ON MY LAP'],
-  ['truck','baby','I TAUGHT MY BABY TO SAY TRUCK','THE FIRST WORD WAS STILL DIESEL'],
-  ['scooter','twins','ONE SCOOTER. TWO BABIES','FINALLY A USE FOR THE HANDLEBARS'],
+  ['truck','baby','MY KID\'S FIRST WORD WAS TRUCK','SECOND WORD WAS OVERCOMPENSATING'],
+  ['scooter','twins','ONE SCOOTER. TWO BABIES','I SEEM TO HAVE FUCKED UP THE MATH'],
   ['scooter','dog','I GOT A DOG AND A SCOOTER','MY DOG IS FASTER AND HAS BETTER BRAKES'],
   ['scooter','baby','I GOT A SCOOTER AND A BABY','THE CAR SEAT HAS NOWHERE TO GO'],
 
@@ -716,7 +801,7 @@ const LIFE_BITS = [
   ['bike','yacht','I BIKE TO WORK FOR THE OCEAN','THEN FLY OUT TO DO SHOTS ON IT'],
   ['truck','cult','I FLEW TO A SILENT RETREAT','MY TRUCK WAS AUDIBLE FROM THERE'],
   ['truck','rave','MY TRUCK PULLED UP TO THE FOREST RAVE','THE DJ ASKED WHAT TRACK THAT WAS'],
-  ['truck','yacht','I FLEW TO A YACHT PARTY','I MISS MY LAND YACHT'],
+  ['truck','yacht','GAS PICKUP. JET. YACHT.','I PISS OFF THE LAND, SEA AND AIR'],
   ['scooter','cult','I RODE A SCOOTER TO SAVE ON GAS','SPENT THE SAVINGS FLYING TO SIT STILL'],
   ['scooter','rave','I RIDE A SCOOTER TO A FOREST RAVE','I PARK IT NEXT TO THE OTHER TRIPS'],
   ['scooter','yacht','I TAKE A SCOOTER TO WORK','THE YACHT IS STRICTLY WEEKENDS'],
@@ -725,7 +810,7 @@ const LIFE_BITS = [
   ['bike','tree','I BIKE TO WORK AND FUND REFORESTATION','MY SHADED COMMUTE IS DUE IN 30 YEARS'],
   ['bike','fan','I CYCLE TO WORK FOR THE PLANET','MY DESK FAN DOES THE LAST MILE'],
   ['truck','sky','I PAID TO DIM THE SUN','MY TRUCK WAS ALREADY BLOCKING IT'],
-  ['truck','tree','I FUNDED A FOREST TO OFFSET MY TRUCK','NOW I NEED A ROAD THROUGH IT'],
+  ['truck','tree','I SPONSORED A FOREST FOR MY PICKUP','NOW I NEED A ROAD THROUGH IT'],
   ['truck','fan','I DRIVE A TRUCK THE SIZE OF A HOUSE','MY CLIMATE PLAN IS A SIX-INCH FAN'],
   ['scooter','sky','I RIDE A SCOOTER AND TINKER WITH THE SKY','TWO WHEELS. ONE GOD COMPLEX'],
   ['scooter','tree','I FUNDED A FOREST AND RIDE A SCOOTER','LOOKING FOR SOMEWHERE TO DUMP IT'],
@@ -733,22 +818,22 @@ const LIFE_BITS = [
 
   ['bike','mars','I CYCLE TO WORK TO SAVE EARTH','I FLY TO MARS TRAINING JUST IN CASE'],
   ['bike','bunker','I BIKE TO WORK TO FIGHT CLIMATE CHANGE','I DRIVE TO MY BUNKER TO WAIT IT OUT'],
-  ['bike','saint','I BIKE TO WORK AND CANCEL EVERY FLIGHT','MY QUADS JUST FILED FOR ASYLUM'],
+  ['bike','saint','I BIKE TO WORK AND WON\'T FLY','MY QUADS JUST FILED FOR ASYLUM'],
   ['truck','mars','I DRIVE A TRUCK AND TRAIN FOR MARS','FINALLY A PARKING SPACE BIG ENOUGH'],
   ['truck','bunker','I DRIVE MY TRUCK TO THE DOOM BUNKER','I LIKE TO HELP THINGS ALONG'],
   ['truck','saint','I SWORE OFF PLANES','MY TRUCK DOES THE DAMAGE AT SEA LEVEL'],
   ['scooter','mars','I RIDE A SCOOTER AND TRAIN FOR MARS','MY RANGE ANXIETY HAS GONE INTERPLANETARY'],
   ['scooter','bunker','I TAKE A SCOOTER TO WORK','FOR THE APOCALYPSE I STILL DRIVE'],
-  ['scooter','saint','I CANCELED EVERY FLIGHT','MY SCOOTER IS NOW BOARDING GROUP ONE'],
+  ['scooter','saint','I GAVE UP FLYING','MY SCOOTER IS NOW BOARDING GROUP ONE'],
 
   ['vegan','zoom','I BROUGHT MY VEGAN PODCAST TO THE WEDDING','THE HOST MUTED ME'],
-  ['vegan','wedding','I FLEW TO A WEDDING IN BALI','DON\'T PANIC. I ORDERED THE VEGAN MEAL'],
+  ['vegan','wedding','I FLEW TO BALI FOR MY EX\'S WEDDING','RELAX. I ORDERED THE VEGAN MEAL'],
   ['vegan','train','I TOOK THE WEDDING TRAIN','A CAPTIVE AUDIENCE FOR MY VEGAN PODCAST'],
-  ['steak','zoom','I HAD STEAK DELIVERED','MY FRIENDS GOT MARRIED ON MY OTHER SCREEN'],
+  ['steak','zoom','I ATE STEAK AT MY EX\'S ZOOM WEDDING','BOTH OF US TRADED UP'],
   ['steak','wedding','I FLEW TO BALI FOR THE WEDDING','MY RIBEYE HAD A SHORTER LAYOVER'],
   ['steak','train','I TOOK THE TRAIN TO SAVE A LITTLE CARBON','I GET IT BACK IN MONTHLY STEAK SHIPMENTS'],
   ['burger','zoom','I ATTENDED A WEDDING FROM THE DRIVE-THRU','I SAID I DO WANT FRIES'],
-  ['burger','wedding','I FLEW TO BALI FOR A WEDDING','FINALLY A DRIVE-THRU WITH A RUNWAY'],
+  ['burger','wedding','I FLEW TO MY EX\'S WEDDING IN BALI','I MISSED MY DRIVE-THRU MORE THAN MY EX'],
   ['burger','train','I TOOK THE TRAIN TO A WEDDING','IT PASSED MY DRIVE-THRU. I WAVED'],
 
   ['vegan','twins','I HAD TWINS','MY VEGAN PODCAST NOW HAS TWO LISTENERS'],
@@ -786,7 +871,7 @@ const LIFE_BITS = [
   ['vegan','saint','I QUIT FLYING AND WENT VEGAN','MY PODCAST AUDIENCE QUIT LISTENING'],
   ['steak','mars','I TRAIN FOR MARS ON A STEAK SUBSCRIPTION','I LIKE MY PLANETS RED TOO'],
   ['steak','bunker','I MOVED MY STEAK DELIVERY TO THE BUNKER','PLEASE KNOCK. DO NOT RING THE SIREN'],
-  ['steak','saint','I CANCELED MY FLIGHTS','THE COW STILL HAS A ONE-WAY TICKET'],
+  ['steak','saint','I QUIT FLYING','THE COW STILL HAS A ONE-WAY TICKET'],
   ['burger','mars','I TRAIN FOR MARS AT THE DRIVE-THRU','I CAN ALREADY EAT IN A SEALED VEHICLE'],
   ['burger','bunker','I GOT A DOOM BUNKER WITH A DRIVE-THRU','THE END OF DAYS IS A COMBO NOW'],
   ['burger','saint','I QUIT FLYING BUT KEPT THE DRIVE-THRU','I STILL GET MY MEALS THROUGH A WINDOW'],
@@ -794,19 +879,19 @@ const LIFE_BITS = [
   ['zoom','twins','I WATCHED MY EX GET MARRIED ON ZOOM','I PUT BOTH TWINS ON UNMUTE'],
   ['zoom','dog','I GOT A DOG AND ZOOMED INTO MY EX\'S VOWS','WE BOTH HOWLED'],
   ['zoom','baby','I MUTED MYSELF FOR MY EX\'S WEDDING','STILL LOOKING FOR THE BUTTON ON MY BABY'],
-  ['wedding','twins','I FLEW A HOT DATE TO MY EX\'S WEDDING','I CAME BACK WITH TWO DEPENDENTS'],
-  ['wedding','dog','I BROUGHT A HOTTER DATE TO BALI','HE\'S A RESCUE'],
-  ['wedding','baby','I TOOK A HOT DATE TO MY EX\'S WEDDING','THE SOUVENIR NEEDS A CAR SEAT'],
-  ['train','twins','I TOOK THE TWINS TO THE WEDDING','THAT TRAIN NO LONGER HAS A QUIET CAR'],
-  ['train','dog','I TOOK THE TRAIN TO MY EX\'S RECEPTION','THE DOG GOT ME IN AS EMOTIONAL SUPPORT'],
-  ['train','baby','I BROUGHT MY BABY ON THE WEDDING TRAIN','WE HAD THE WHOLE CAR TO OURSELVES'],
+  ['wedding','twins','MY EX GOT MARRIED IN BALI','I GOT TWINS AND JET LAG'],
+  ['wedding','dog','I FLEW TO BALI TO WATCH MY EX MOVE ON','MY DOG WAS RIGHT. I SHOULD HAVE STAYED'],
+  ['wedding','baby','I FLEW TO MY EX\'S WEDDING IN BALI','MY PLUS ONE STILL NEEDS BURPING'],
+  ['train','twins','I HAVE TWINS AND A WEDDING TRAIN TICKET','THE QUIET CAR IS A HOSTAGE SITUATION'],
+  ['train','dog','I TOOK THE TRAIN TO MY EX\'S WEDDING','MY DOG HAD TO REGISTER ME AS SUPPORT'],
+  ['train','baby','I HAVE A BABY AND A WEDDING TRAIN TICKET','NOBODY\'S LOOKING FOR THE QUIET CAR NOW'],
 
   ['zoom','cult','I WAS ON MUTE FOR MY EX\'S WEDDING','I PAID FOR THREE FLIGHTS TO DO IT AGAIN'],
   ['zoom','rave','I WAS ON MUTE FOR MY EX\'S WEDDING','THE FOREST RAVE WAS NOT'],
   ['zoom','yacht','MY EX GOT A ZOOM CALL FOR THE PLANET','MY YACHT GURU GOT FIVE FLIGHTS'],
   ['wedding','cult','I FLEW TO BALI FOR MY EX\'S WEDDING','IT TOOK THREE RETREATS TO SHUT ME UP'],
   ['wedding','rave','I FLEW TO MY EX\'S WEDDING IN BALI','THEN SCREAMED IN THE WOODS TO TECHNO'],
-  ['wedding','yacht','TWO FLIGHTS TO SEE MY EX GET MARRIED','FIVE YACHT FLIGHTS TO PROVE I\'M OVER IT'],
+  ['wedding','yacht','I FLEW TO BALI TO SEE MY EX GET MARRIED','FIVE YACHT TRIPS TO PROVE I\'M OVER IT'],
   ['train','cult','I TOOK THE TRAIN TO MY EX\'S RECEPTION','THEN FLEW TO THREE QUIET CARS WITH GURUS'],
   ['train','rave','I TOOK THE TRAIN TO A RECEPTION','I DROVE 500 MILES TO THE FOREST RAVE'],
   ['train','yacht','I DROVE 500 MILES TO THE TRAIN','AND TOOK FIVE PLANES TO A BOAT'],
@@ -816,7 +901,7 @@ const LIFE_BITS = [
   ['zoom','fan','I WATCHED MY EX GET MARRIED ON ZOOM','EVEN MY DESK FAN TURNED AWAY'],
   ['wedding','sky','I FLEW TO BALI TO UPSTAGE MY EX','I EVEN PAID TO RUIN THE LIGHTING'],
   ['wedding','tree','I FLEW TO BALI TO WATCH MY EX MOVE ON','I NAMED A FOREST AFTER MYSELF TO COPE'],
-  ['wedding','fan','I FLEW A HOT DATE TO BALI','MY CLIMATE SECRETARY IS A DESK FAN'],
+  ['wedding','fan','I FLEW TO A WEDDING IN BALI','MY CLIMATE SECRETARY IS A DESK FAN'],
   ['train','sky','I DROVE 500 MILES TO CATCH A TRAIN','THEN HIRED SOMEONE TO FIX THE SKY'],
   ['train','tree','I FUNDED A FOREST AND TOOK THE TRAIN','THOSE 500 GAS MILES WERE A WARMUP'],
   ['train','fan','I DROVE 500 MILES TO A TRAIN STATION','MY CLIMATE SECRETARY JUST BLOWS AIR'],
@@ -827,15 +912,15 @@ const LIFE_BITS = [
   ['wedding','mars','I FLEW TO BALI TO SEE MY EX GET MARRIED','TURNS OUT I NEED MORE SPACE. LIKE MARS'],
   ['wedding','bunker','I SHOWED UP AT MY EX\'S WEDDING','THE BUNKER IS FOR THE DAY PHOTOS DROP'],
   ['train','mars','I DROVE 500 MILES TO THE TRAIN','YOU SHOULD SEE MY ROUTE TO MARS'],
-  ['train','bunker','I DROVE 500 MILES TO CATCH A TRAIN','3,000 MORE TO HIDE FROM THE RESULTS'],
-  ['train','saint','I CANCELED ALL MY FLIGHTS FOR THE PLANET','I DROVE 500 MILES TO TELL A CONDUCTOR'],
+  ['train','bunker','I DROVE 500 MILES TO CATCH A TRAIN','THEN BUILT A BUNKER TO HIDE THE RECEIPTS'],
+  ['train','saint','I GAVE UP PLANES FOR THE PLANET','I DROVE 500 MILES TO TELL A CONDUCTOR'],
 
   ['twins','cult','I HAD TWINS','NOW I TAKE THREE FLIGHTS A YEAR FOR QUIET'],
   ['twins','rave','I HAD TWINS AND WENT TO A FOREST RAVE','I NEEDED SOMEWHERE QUIETER'],
   ['twins','yacht','I HAD TWINS AND FOUND MYSELF ON A YACHT','THEY KEEP FINDING ME TOO'],
   ['dog','cult','I JOINED A SILENCE CULT AND GOT A DOG','HE KNOWS SPEAK. I DO NOT'],
   ['dog','rave','I TOOK MY DOG TO A RAVE IN THE WOODS','HE BROUGHT HIS OWN GLOW STICK'],
-  ['dog','yacht','I LEFT THE HOUSE TO MY DOG','HE\'S ABOUT TO INHERIT A YACHT PROBLEM'],
+  ['dog','yacht','I LEFT THE HOUSE TO MY DOG','MY YACHT GURU GETS THE REST'],
   ['baby','cult','I HAD A BABY AND JOINED A SILENCE CULT','THE BABY DIDN\'T JOIN'],
   ['baby','rave','I PICKED A RAVE AND A NEWBORN','I\'M NEVER SLEEPING AGAIN'],
   ['baby','yacht','I HAD A KID AND FLEW TO A YACHT RETREAT','I\'M HEALING FROM WHAT I DID TO MY SAVINGS'],
@@ -850,7 +935,7 @@ const LIFE_BITS = [
   ['baby','tree','I HAD A BABY AND ADOPTED A FOREST','I ONLY NAMED ONE OF THEM AFTER ME'],
   ['baby','fan','I PROMISED MY KID A COOLER PLANET','I GOT THEM A DESK FAN WITH A TITLE'],
 
-  ['twins','mars','I HAD TWINS TO CONTINUE MY LEGACY','I\'M TRAINING TO LEAVE THEM ON EARTH'],
+  ['twins','mars','I HAD TWINS AND SIGNED UP FOR MARS','NOW I NEED A THREE-SEATER ROCKET'],
   ['twins','bunker','I HAD TWINS AND BOUGHT A LUXURY BUNKER','THE SPA IS ADULTS ONLY'],
   ['twins','saint','I HAD TWINS AND QUIT FLYING','THE ENTIRE CABIN THANKED ME'],
   ['dog','mars','MY DOG THINKS I\'M GOING FOR A WALK','I\'M TRAINING FOR MARS'],
@@ -858,14 +943,14 @@ const LIFE_BITS = [
   ['dog','saint','I GAVE UP FLYING AND ADOPTED A DOG','HE TOOK STAY VERY SERIOUSLY'],
   ['baby','mars','I HAD A BABY AND STARTED MARS TRAINING','IT\'S MY TURN TO TAKE SPACE'],
   ['baby','bunker','I HAD A KID AND BOUGHT A LUXURY BUNKER','THE SCHOOL DISTRICT IS JUST US'],
-  ['baby','saint','NO FLIGHTS SINCE I HAD A BABY','YOU\'RE WELCOME, EVERYONE IN ECONOMY'],
+  ['baby','saint','I HAD A BABY AND QUIT FLYING','YOU\'RE WELCOME, EVERYONE IN ECONOMY'],
 
   ['cult','sky','THREE FLIGHTS TO A SILENCE CULT','NOW I\'M TRYING TO MUTE THE SUN'],
   ['cult','tree','I FLEW TO THREE SILENCE RETREATS','THE TREES I SPONSORED DID IT FOR FREE'],
   ['cult','fan','I FLEW TO THREE SILENCE RETREATS','MY DESK FAN STILL WON\'T SHUT UP'],
-  ['rave','sky','I PAID TO DIM THE SUN','THE FOREST RAVE WAS STILL GOING'],
+  ['rave','sky','I PAID TO DIM THE SUN','I WASN\'T DONE RAVING IN THE WOODS'],
   ['rave','tree','I SPONSORED A FOREST AND THREW A RAVE','I WANTED THE TREES TO DROP SOMETHING'],
-  ['rave','fan','I DROVE 500 MILES TO RAVE IN THE WOODS','MY DESK FAN DID THE AFTERPARTY'],
+  ['rave','fan','I DROVE TO A RAVE IN THE WOODS','MY DESK FAN DID THE AFTERPARTY'],
   ['yacht','sky','I FLEW TO A YACHT TO FIND INNER PEACE','THEN I PAID TO CHANGE THE OUTSIDE'],
   ['yacht','tree','I TOOK FIVE FLIGHTS TO A YACHT','MY FOREST IS A CHARACTER WITNESS'],
   ['yacht','fan','I FLEW TO A YACHT FIVE TIMES','MY CLIMATE PLAN IS A DESK FAN'],
@@ -874,7 +959,7 @@ const LIFE_BITS = [
   ['cult','bunker','I FLEW TO THREE SILENCE RETREATS','THEN BOUGHT MY OWN UNDERGROUND'],
   ['rave','mars','I RAVE IN THE WOODS AND TRAIN FOR MARS','I\'M LOOKING FOR A BETTER DROP'],
   ['rave','bunker','I RAVE IN A FOREST AND OWN A DOOM BUNKER','I\'M HUGE IN THE UNDERGROUND SCENE'],
-  ['rave','saint','I CANCELED ALL MY FLIGHTS','I GET HIGH IN THE WOODS NOW'],
+  ['rave','saint','I SWORE OFF FLYING','I GET HIGH IN THE WOODS NOW'],
   ['yacht','mars','I FLEW TO A YACHT TO FIND MYSELF','MY GURU SAYS TRY MARS NEXT'],
   ['yacht','bunker','I FLEW TO A YACHT AND BOUGHT A BUNKER','I\'M DIVERSIFIED ACROSS SEA LEVELS'],
 
@@ -882,17 +967,17 @@ const LIFE_BITS = [
   ['sky','bunker','I BOUGHT A LUXURY BUNKER','I ALSO PAID TO DIM THE UPSTAIRS LIGHT'],
   ['sky','saint','I QUIT FLYING AND BOUGHT COOLING CREDITS','I STILL GET TO MESS WITH THE SKY'],
   ['tree','mars','I FUNDED A FOREST AND TRAIN FOR MARS','I\'M GROWING A PLAN B ON PLAN A'],
-  ['tree','bunker','I NAMED A FOREST AFTER MYSELF','I\'LL BE UNDER IT IN THE SPA'],
+  ['tree','bunker','I PAID TO PUT TREES IN THE GROUND','AND A BUNKER IN CASE THEY FUCK IT UP'],
   ['tree','saint','I FUNDED A FOREST AND QUIT FLYING','I EXPECT MY STATUE TO BE LOCALLY SOURCED'],
   ['fan','mars','I LEFT A DESK FAN IN CHARGE OF EARTH','I HAVE A SIX-FLIGHT EXIT STRATEGY'],
   ['fan','bunker','YOU GET A DESK FAN','I GET A LUXURY DOOM BUNKER'],
-  ['fan','saint','I GAVE UP FLYING','MY DESK FAN IS MY LAST SPINNING PROPELLER']
+  ['fan','saint','I GAVE UP FLYING','MY DESK FAN IS STILL CLEARED FOR TAKEOFF']
 ];
 
 // Short noun phrases leave space for the format even on a phone.
 const LIFE_TITLES={
  bike:['MY BIKE','MY BIKE COMMUTE','BIKE SHORTS'],
- truck:['MY V8','MY GIANT TRUCK','MY EMPTY TRUCK'],
+ truck:['MY GAS PICKUP','MY GIANT TRUCK','MY TRUCK'],
  scooter:['MY SCOOTER','SCOOTER LIFE','SCOOTER SHAME'],
  vegan:['MY VEGAN SHOW','MY TOFU PODCAST','A VEGAN SERMON'],
  steak:['MY STEAK BOX','STEAK ON REPEAT','RIBEYE AUTOPAY'],
@@ -916,28 +1001,31 @@ const LIFE_TITLES={
 function lifeRoast(card,attempt=0){
  const roll=rng(card.seed+Math.imul(87319,attempt)),choose=pool=>pool[Math.floor(roll()*pool.length)];
  const {picks}=card.life;
- const active=new Set(picks.filter(id=>!picks.includes('saint')||!LIFE_ITEMS[id][6].f));
+ const active=new Set(picks.filter(id=>!picks.includes('saint')||!['wedding','cult','yacht'].includes(id)));
  const options=LIFE_BITS.filter(([a,b])=>active.has(a)&&active.has(b));
- const subject=id=>LIFE_ITEMS[id][5]===BASE[card.art];
+ const subject=id=>LIFE_ITEMS[id].group===BASE[card.art];
  // Lead with visual relevance. Odds favor an uncomfortable juxtaposition.
  const relevant=options.filter(([a,b])=>subject(a)||subject(b));
- const pool=(!attempt&&relevant.length)?relevant:options;
- const tension=pool.filter(([a,b])=>LIFE_ITEMS[a][4]!==LIFE_ITEMS[b][4]);
+ const pool=attempt<3&&relevant.length?relevant:options;
+ const tension=pool.filter(([a,b])=>LIFE_ITEMS[a].green!==LIFE_ITEMS[b].green);
  const [first,second,setup,punch]=choose(tension.length&&roll()<.78?tension:pool);
- if(card.style===0&&attempt<3)return {...card,top:setup,bottom:punch};
- const [one,two]=LIFE_ITEMS[first][4]||!LIFE_ITEMS[second][4]?[first,second]:[second,first];
+ // The game displays these receipts next to the final image. Keep them in
+ // the saved edition, even if the server needs several tries at a unique print.
+ const caption=(top,bottom)=>({...card,top,bottom,pair:[first,second]});
+ if(card.style===0&&attempt<3)return caption(setup,punch);
+ const [one,two]=LIFE_ITEMS[first].green||!LIFE_ITEMS[second].green?[first,second]:[second,first];
  const a=choose(LIFE_TITLES[one]),b=choose(LIFE_TITLES[two]);
  const duo=a+' + '+b;
  const tons=footprint(card.mix).total.toFixed(1)+' TONS';
  const pick=(...strings)=>choose(strings);
  // After early repeats, pair two choices with the actual annual footprint.
  // On a final tie the server may add an edition mark. Preserve the whole joke.
- if(attempt===13)return {...card,top:a+' + '+b,bottom:'MY '+tons+' OF GOOD INTENTIONS'};
+ if(attempt===13)return caption(duo,'MY '+tons+' OF GOOD INTENTIONS');
  const expense=pick('BEST '+tons+' I EVER SPENT',tons+'. MY EX WAS RIGHT',tons+' AND ZERO SELF AWARENESS','I PLEAD GUILTY TO '+tons,tons+'. BUT I CAN EXPLAIN',tons+'. DO I GET MILES?',tons+'. I BLAME BOTH OF THESE');
  if(card.style===0&&attempt<7){
    const prefix=pick('CONFESSION: ','I ADMIT IT. ','MY BAD. ','FULL DISCLOSURE: ','OKAY, ');
-   if((prefix+setup).length<=45)return {...card,top:prefix+setup,bottom:punch};
-   if((tons+'. '+punch).length<=45)return {...card,top:setup,bottom:tons+'. '+punch};
+   if((prefix+setup).length<=45)return caption(prefix+setup,punch);
+   if((tons+'. '+punch).length<=45)return caption(setup,tons+'. '+punch);
  }
  const choices=[
   [duo,expense],
@@ -960,7 +1048,7 @@ function lifeRoast(card,attempt=0){
  ];
  let [top,bottom]=choices[card.style];
  if(card.style===7&&top.length>45)top='POV: '+duo;
- return {...card,top,bottom};
+ return caption(top,bottom);
 }
 
 // Prepended to the Pages worker. All identities are random browser/link IDs.
@@ -1148,9 +1236,9 @@ async function deal(req,env){
   if(!v||!validMix(v.mix)||!Number.isInteger(v.art)||!ART[v.art]||!Number.isInteger(v.style)||!STYLE[v.style]||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295)return bcJSON({error:'Invalid roll'},400);
   const {mix,seed,style,art}=v, config={mix,seed,style,art};
   if(v.life!==undefined){
-    if(!validLife(v.life))return bcJSON({error:'Invalid island'},400);
+    if(!validLife(v.life))return bcJSON({error:'Invalid story'},400);
     const {seed,picks,slots}=v.life;
-    const canonical={seed,picks,slots}, state=lifeState(canonical);
+    const canonical=v.life.v===2?{v:2,picks}:{seed,picks,slots}, state=lifeState(canonical);
     if(state.mix.some((n,i)=>n!==mix[i]))return bcJSON({error:'Choices and footprint disagree'},400);
     config.life=canonical;
   }
@@ -1191,9 +1279,9 @@ async function serve(request,env,ctx){
   const card=shot||share?await lookup(env,shot?shot[1]:share[2]):null;
   if((shot||share)&&!card)return new Response('This roast is missing. <a href="/">Make another</a>',{status:404,headers:{'Content-Type':'text/html;charset=utf-8'}});
   if(shot)return socialPNG(env,url.origin,card);
-  const island=card?!!card.life:path!=='/mix';
-  const page=await env.ASSETS.fetch(new Request(url.origin+(island?'/play':'/')));
-  const title=escapeMeta(card?card.top+' / '+card.bottom:(island?'Be Cooler — Can you have it all?':'Be Cooler — Your carbon footprint, roasted'));
+  const story=card?!!card.life:path!=='/mix';
+  const page=await env.ASSETS.fetch(new Request(url.origin+(story?'/play':'/')));
+  const title=escapeMeta(card?card.top+' / '+card.bottom:(story?'Be Cooler — Seven choices. One roast.':'Be Cooler — Your carbon footprint, roasted'));
   const pic=url.origin+(card?'/card/'+card.code+'.png':'/poster.png');
   const meta='<meta property="og:title" content="'+title+'"><meta property="og:image" content="'+pic+'"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="512"><meta name="twitter:image" content="'+pic+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:image:alt" content="'+title+'"><meta property="og:url" content="'+escapeMeta(url.origin+path)+'">';
   const html=(await page.text()).replace('<!--SOCIAL-->',()=>meta).replace('<!--DEAL-->',()=>'<script id="dealt" type="application/json">'+JSON.stringify(card).replace(/</g,'\\u003c')+'</script>');

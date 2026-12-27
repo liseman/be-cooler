@@ -36,5 +36,5 @@ input.quantity{cursor:text;font-variant-numeric:tabular-nums;min-width:41px;appe
 
 .deck button:enabled:hover img{border-color:var(--blue);box-shadow:2px 3px 0 var(--blue)}.deck button:enabled:focus-visible img{outline:3px solid var(--blue)}
 
-.island-link{font-weight:850;color:#2249bb;text-decoration:none;white-space:nowrap}
-@media(max-width:520px){.navtools .badge{display:none}.navtools{gap:9px}.island-link{font-size:13px}}
+.story-link{font-weight:850;color:#2249bb;text-decoration:none;white-space:nowrap}
+@media(max-width:520px){.navtools .badge{display:none}.navtools{gap:9px}.story-link{font-size:13px}}

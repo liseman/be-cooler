@@ -32,9 +32,9 @@ async function deal(req,env){
   if(!v||!validMix(v.mix)||!Number.isInteger(v.art)||!ART[v.art]||!Number.isInteger(v.style)||!STYLE[v.style]||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295)return bcJSON({error:'Invalid roll'},400);
   const {mix,seed,style,art}=v, config={mix,seed,style,art};
   if(v.life!==undefined){
-    if(!validLife(v.life))return bcJSON({error:'Invalid island'},400);
+    if(!validLife(v.life))return bcJSON({error:'Invalid story'},400);
     const {seed,picks,slots}=v.life;
-    const canonical={seed,picks,slots}, state=lifeState(canonical);
+    const canonical=v.life.v===2?{v:2,picks}:{seed,picks,slots}, state=lifeState(canonical);
     if(state.mix.some((n,i)=>n!==mix[i]))return bcJSON({error:'Choices and footprint disagree'},400);
     config.life=canonical;
   }
@@ -75,9 +75,9 @@ async function serve(request,env,ctx){
   const card=shot||share?await lookup(env,shot?shot[1]:share[2]):null;
   if((shot||share)&&!card)return new Response('This roast is missing. <a href="/">Make another</a>',{status:404,headers:{'Content-Type':'text/html;charset=utf-8'}});
   if(shot)return socialPNG(env,url.origin,card);
-  const island=card?!!card.life:path!=='/mix';
-  const page=await env.ASSETS.fetch(new Request(url.origin+(island?'/play':'/')));
-  const title=escapeMeta(card?card.top+' / '+card.bottom:(island?'Be Cooler — Can you have it all?':'Be Cooler — Your carbon footprint, roasted'));
+  const story=card?!!card.life:path!=='/mix';
+  const page=await env.ASSETS.fetch(new Request(url.origin+(story?'/play':'/')));
+  const title=escapeMeta(card?card.top+' / '+card.bottom:(story?'Be Cooler — Seven choices. One roast.':'Be Cooler — Your carbon footprint, roasted'));
   const pic=url.origin+(card?'/card/'+card.code+'.png':'/poster.png');
   const meta='<meta property="og:title" content="'+title+'"><meta property="og:image" content="'+pic+'"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="512"><meta name="twitter:image" content="'+pic+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:image:alt" content="'+title+'"><meta property="og:url" content="'+escapeMeta(url.origin+path)+'">';
   const html=(await page.text()).replace('<!--SOCIAL-->',()=>meta).replace('<!--DEAL-->',()=>'<script id="dealt" type="application/json">'+JSON.stringify(card).replace(/</g,'\\u003c')+'</script>');

@@ -297,10 +297,10 @@ test('hand-picked familiar formats stay locked after collisions and preserve exa
   }
 });
 
-test('a saved island is server-checked, replayed in full and protected against mismatched mixes',async t=>{
+test('an older shared game is server-checked, replayed in full and protected against mismatched mixes',async t=>{
  const {post,request,lookup}=setup(t);
- const {lifeOffers,lifeState}=new Function(read('site/game.js')+'\n'+read('site/life.js')+'\nreturn {lifeOffers,lifeState}')();
- const slots=[0,2,6,4,3,1,5],seed=78,picks=slots.map((_,idx)=>lifeOffers(seed,idx)[1]);
+ const {legacyOffers,lifeState}=new Function(read('site/game.js')+'\n'+read('site/life.js')+'\nreturn {legacyOffers,lifeState}')();
+ const slots=[0,2,6,4,3,1,5],seed=78,picks=slots.map((_,idx)=>legacyOffers(seed,idx)[1]);
  const life={picks,slots,seed},mix=lifeState(life).mix;
  const a=await post({...base,life:{...life,name:'ignore'},mix});
  assert.deepEqual(a.life,life);assert.deepEqual(await lookup(a.code),a);
@@ -310,4 +310,29 @@ test('a saved island is server-checked, replayed in full and protected against m
  await post({...base,life,mix:[0,0,0,0,1]},400);
  await post({...base,mix,life:{...life,slots:[5,5,5,5,5,5,5]}},400);
  await post({...base,mix,life:{...life,picks:['injected',...picks.slice(1)]}},400);
+});
+
+test('a branching story saves the chosen route and roast evidence, including on repeat deals',async t=>{
+ const {post,request,lookup,reload}=setup(t);
+ const {lifePrompt,lifeState}=new Function(read('site/game.js')+'\n'+read('site/life.js')+'\nreturn {lifePrompt,lifeState}')();
+ const picks=['vegan','wedding'];
+ while(picks.length<7)picks.push(lifePrompt(picks).options[0].id);
+ const life={v:2,picks},mix=lifeState(life).mix;
+ const config={...base,life:{...life,privateNote:'ignore'},mix,pair:['forged','pair']};
+ const first=await post(config),second=await post(config);
+ assert.notEqual(first.code,second.code);
+ assert.notEqual(first.top+'|'+first.bottom,second.top+'|'+second.bottom);
+ reload();
+ for(const card of [first,second]){
+  assert.deepEqual(card.life,life);
+  assert.ok(card.pair.length===2&&card.pair.every(id=>picks.includes(id)));
+  assert.deepEqual(await lookup(card.code),card);
+  const html=await(await request('/s/'+link+'/'+card.code)).text();
+  assert.deepEqual(JSON.parse(html.match(/<script id="dealt" type="application\/json">(.+?)<\/script>/)[1]),card);
+ }
+ assert.equal((await request('/card/'+first.code+'.png')).status,200);
+ const bad=[...picks];
+ [bad[0],bad[1]]=[bad[1],bad[0]];
+ await post({...config,life:{v:2,picks:bad}},400);
+ await post({...config,mix:[mix[0]+1,...mix.slice(1)]},400);
 });
