@@ -1,19 +1,19 @@
 # Be Cooler
 
-“I finally got a carpool going. I had to breed the whole thing.”
+You bike to work. You also fly to Bali to watch your ex get married. Build a life on a tiny 3D island, squeeze 32 fun out of 8 tons of CO₂e and get roasted for the compromises.
 
-Can you survive 30 seconds of your own bullshit? Fly a balloon through a 3D obstacle course made of your bad habits. Dodge jets, burgers and SUVs. Catch ice. Three strikes and you get roasted. Win and you get roasted anyway.
+## How to play
 
-Enter your flights, miles driven, kids and Cooling Credits. Pick a diet. Spin to unlock 114 scenes, from a private-jet Chihuahua to a vegan vampire. Try 17 caption styles, including 12 meme formats like “This is fine” and “Change my mind.”
+Pick one of two bad ideas each round. Put a vice next to a virtue for extra fun. By the seventh decision, you might be trying to save your ass with a luxury bunker. Share the meme and see if a friend can beat you with the same dilemmas.
 
-Keep the steak. Get under seven tons in two moves. Post your worst result on X and dare a friend to beat it.
+## How I made it
 
-## How it was made
+I asked Codex to turn my footprint into a game. We built a rotating island with 24 low-poly models in JavaScript and WebGL. Where you put the pieces can win or lose the game. The punchline comes from two decisions you kept. Pick the bike and the drive-thru and you might get “I bike to the drive-thru. They make me do the engine noise.”
 
-Codex built the WebGL flight game, low-poly models, 3D reel, sound effects, meme renderer and replay links. We made eight AI illustrations of Earth and 106 more with other characters. A joke generator and optional Llama 3.3 rerolls create distinct caption pairs. Verified public posts, visits and remixes influence future spins.
+The game remixes 114 illustrated scenes. Verified X posts and the visits and remixes they attract influence future artwork and formats.
 
 ## Creative prompt, condensed
 
-Turn my footprint into a meme I’d actually post. Make it personal, a little filthy and different every time. Learn which jokes get shared and which ones bring friends back to play.
+Make increasingly absurd lifestyle tradeoffs the actual 3D game. Roast me based on my choices. Make it personal, politically incorrect and interesting. Above all, don’t be boring.
 
-I co-founded Make Sunsets. The game links to our Cooling Credits, One Tree Planted and Amtrak. Credits never erase emissions in the game.
+I co-founded Make Sunsets. The game links to our Cooling Credits and to One Tree Planted. Neither subtracts emissions from your total.

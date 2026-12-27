@@ -13,7 +13,7 @@ const link = '123abc456def';
 const base = { mix: [4,8,4,2,3], art: 3, style: 0, seed: 420 };
 const read = file => readFileSync(path.join(__dirname,file));
 const plain = value => JSON.parse(JSON.stringify(value));
-const source = ['site/game.js','site/ink.js','png.js','edge.js']
+const source = ['site/game.js','site/ink.js','png.js','site/life.js','site/zingers.js','edge.js']
   .map(file => read(file).toString()).join('\n').replace(/export default\s+/, 'const worker = ');
 const script = new vm.Script(source+'\n;({worker,deal,lookup,validMix,footprint,draw,taste,roast,renderCard,ART,BASE,STYLE,LIMITS})');
 function load() {
@@ -47,7 +47,7 @@ function setup(t) {
   const env = {DB, ASSETS: {fetch(req) {
     const url = new URL(req.url);
     assert.equal(url.origin,origin);
-    if(url.pathname==='/') return new Response('<html><head><!--SOCIAL--></head><body><!--DEAL--></body></html>');
+    if(url.pathname==='/'||url.pathname==='/play') return new Response('<html><head><!--SOCIAL--></head><body><!--DEAL--></body></html>');
     if(/^\/og\/(?:anton|[0-9]|[1-9][0-9]|10[0-9]|11[0-3])\.bin$/.test(url.pathname)) return new Response(read('site'+url.pathname));
     return new Response('',{status:404});
   }}};
@@ -297,14 +297,17 @@ test('hand-picked familiar formats stay locked after collisions and preserve exa
   }
 });
 
-test('flight results become replayable score memes, with no user text and no score leaderboard',async t=>{
-  const {post,lookup}=setup(t);
-  for(const survived of [true,false]){
-    const flight={score:1080,survived};
-    const card=await post({...base,style:0,flight:{...flight,name:"BAD INPUT"}});
-    assert.deepEqual(card.flight,flight);
-    assert.match(card.top,/1080/);
-    assert.deepEqual(await lookup(card.code),card);
-  }
-  for(const flight of [null,{score:30,survived:true},{score:80000,survived:false},{score:420,survived:'NO'}])await post({...base,flight},400);
+test('a saved island is server-checked, replayed in full and protected against mismatched mixes',async t=>{
+ const {post,request,lookup}=setup(t);
+ const {lifeOffers,lifeState}=new Function(read('site/game.js')+'\n'+read('site/life.js')+'\nreturn {lifeOffers,lifeState}')();
+ const slots=[0,2,6,4,3,1,5],seed=78,picks=slots.map((_,idx)=>lifeOffers(seed,idx)[1]);
+ const life={picks,slots,seed},mix=lifeState(life).mix;
+ const a=await post({...base,life:{...life,name:'ignore'},mix});
+ assert.deepEqual(a.life,life);assert.deepEqual(await lookup(a.code),a);
+ const url='/s/'+link+'/'+a.code;
+ assert.ok((await(await request(url)).text()).includes(JSON.stringify(a.life)));
+ assert.equal((await request('/card/'+a.code+'.png')).status,200);
+ await post({...base,life,mix:[0,0,0,0,1]},400);
+ await post({...base,mix,life:{...life,slots:[5,5,5,5,5,5,5]}},400);
+ await post({...base,mix,life:{...life,picks:['injected',...picks.slice(1)]}},400);
 });

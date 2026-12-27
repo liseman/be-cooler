@@ -31,22 +31,24 @@ async function deal(req,env){
   const raw=await req.text();if(raw.length>1000)return bcJSON({},413);let v;try{v=JSON.parse(raw)}catch{return bcJSON({},400)}
   if(!v||!validMix(v.mix)||!Number.isInteger(v.art)||!ART[v.art]||!Number.isInteger(v.style)||!STYLE[v.style]||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295)return bcJSON({error:'Invalid roll'},400);
   const {mix,seed,style,art}=v, config={mix,seed,style,art};
-  if(v.flight!==undefined){
-    const score=v.flight?.score,survived=v.flight?.survived;
-    if(!Number.isInteger(score)||score<0||score>6000||score%20!==0||typeof survived!=='boolean')return bcJSON({error:'Invalid flight'},400);
-    config.flight={score,survived};
+  if(v.life!==undefined){
+    if(!validLife(v.life))return bcJSON({error:'Invalid island'},400);
+    const {seed,picks,slots}=v.life;
+    const canonical={seed,picks,slots}, state=lifeState(canonical);
+    if(state.mix.some((n,i)=>n!==mix[i]))return bcJSON({error:'Choices and footprint disagree'},400);
+    config.life=canonical;
   }
   const db=env.DB;
   await ensureDeck(db);
   let ai=null, timer;
-  if(v.invent===true&&!config.flight&&!v.lock&&style<5){
+  if(v.invent===true&&!config.life&&!v.lock&&style<5){
     try{ai=await Promise.race([invent(env,config),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5500)})])}
     catch{ai=null}finally{clearTimeout(timer)}
   }
   const code=crypto.randomUUID().replaceAll('-','').slice(0,20);
   const skip=new Set();
   for(let i=0;i<14;i++){
-    const r=(i===0&&ai)||roast({...config,style:v.lock||style>=5||i<3?style:(style+i)%5},i);
+    const r=(i===0&&ai)||roast({...config,style:v.lock||config.life||style>=5||i<3?style:(style+i)%5},i);
     if(i===13)r.bottom=r.bottom.slice(0,34).trim()+' #'+code.slice(0,9).toUpperCase();
     const key=(r.top+'|'+r.bottom).replace(/[^A-Z0-9|]/g,'');
     if(skip.has(key))continue;
@@ -69,12 +71,13 @@ async function serve(request,env,ctx){
   if(path.startsWith('/api/'))return metrics(request,env,ctx);
   const shot=path.match(/^\/card\/([0-9a-f]{20})\.png$/);
   const share=path.match(/^\/s\/([0-9a-f]{12})\/([0-9a-f]{20})\/?$/);
-  if(!shot&&!share&&path!=='/')return env.ASSETS.fetch(request);
+  if(!shot&&!share&&path!=='/'&&path!=='/mix'&&path!=='/play')return env.ASSETS.fetch(request);
   const card=shot||share?await lookup(env,shot?shot[1]:share[2]):null;
   if((shot||share)&&!card)return new Response('This roast is missing. <a href="/">Make another</a>',{status:404,headers:{'Content-Type':'text/html;charset=utf-8'}});
   if(shot)return socialPNG(env,url.origin,card);
-  const page=await env.ASSETS.fetch(new Request(url.origin+'/'));
-  const title=escapeMeta(card?card.top+' / '+card.bottom:'Be Cooler — Your carbon footprint, roasted');
+  const island=card?!!card.life:path!=='/mix';
+  const page=await env.ASSETS.fetch(new Request(url.origin+(island?'/play':'/')));
+  const title=escapeMeta(card?card.top+' / '+card.bottom:(island?'Be Cooler — Can you have it all?':'Be Cooler — Your carbon footprint, roasted'));
   const pic=url.origin+(card?'/card/'+card.code+'.png':'/poster.png');
   const meta='<meta property="og:title" content="'+title+'"><meta property="og:image" content="'+pic+'"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="512"><meta name="twitter:image" content="'+pic+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:image:alt" content="'+title+'"><meta property="og:url" content="'+escapeMeta(url.origin+path)+'">';
   const html=(await page.text()).replace('<!--SOCIAL-->',()=>meta).replace('<!--DEAL-->',()=>'<script id="dealt" type="application/json">'+JSON.stringify(card).replace(/</g,'\\u003c')+'</script>');

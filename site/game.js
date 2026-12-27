@@ -265,13 +265,7 @@ function roast(card,attempt=0){
   const random=rng(seed+Math.imul(attempt,90149)),pick=a=>a[Math.floor(random()*a.length)];
   const flights=f+' ROUND TRIP'+(f===1?'':'S'),kids=k+(k===1?' KID':' KIDS'),mi=Math.round(m*1000).toLocaleString('en-US')+' MILES',cred=c+' COOLING CREDIT'+(c===1?'':'S');
   const tons=footprint(mix).total.toFixed(1);
-  if(card.flight){
-    const {score,survived}=card.flight;
-    const evidence=pick([tons+' TONS',mi,flights,DIET[d].toUpperCase(),kids]);
-    const verdict=pick(survived?["I OUTRAN MY FOOTPRINT","I SURVIVED THE CLIMATE CRISIS","I SAVED MY OWN ASS","I BEAT GLOBAL WARMING","I FLEW FOR THIRTY SECONDS"]:["I CRASHED A BALLOON","I RAN INTO MY OWN LIFESTYLE","I DIED DOING WHAT I LOVE","MY CLIMATE PLAN JUST EXPLODED","I FAILED THE VIBE CHECK"]);
-    const punch=pick(survived?["THE GLACIER DIDN'T","MY CO2 IS STILL UP THERE","SOMEBODY TELL THE NOBEL COMMITTEE","NOBODY CHECK ON THE OCEAN","AND ALL I GOT WAS THIS DAMN MEME"]:["AT LEAST I LANDED LOCALLY","THEY'RE CALLING IT DEGROWTH","I BLAME THE PREVIOUS GENERATION","PUT THAT ON MY ESG REPORT","I FINALLY STOPPED FLYING"]);
-    return {...card,top:attempt<3?score+' PTS. '+verdict:score+' POINTS. '+evidence+'.',bottom:attempt<3?punch:verdict};
-  }
+  if(card.life)return lifeRoast(card,attempt);
   if(style>=5)return familiar(card,attempt,pick,scene,art,flights,mi,kids,cred,tons);
   if(!attempt&&scene>=8&&style===0){const [top,bottom]=EXTRA[scene-8].replace('%C',c).split('|');return {...card,top,bottom}}
   const rows=[
